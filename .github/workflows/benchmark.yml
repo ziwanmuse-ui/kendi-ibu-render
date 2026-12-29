@@ -1,0 +1,95 @@
+name: Benchmark render Kendi Ibu
+
+# Hanya jalan manual dari tab Actions. Tidak ada pemicu push/schedule,
+# jadi tidak ada menit Actions yang terpakai tanpa sengaja dijalankan.
+on:
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: "Jumlah Chrome bersamaan"
+        required: false
+        default: "3"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: Render 20 frame penuh dan ukur waktunya
+    runs-on: ubuntu-latest
+    # Benchmark 20 frame CPU bisa lama; batas job GitHub 6 jam.
+    timeout-minutes: 350
+    steps:
+      - name: Ambil repo
+        uses: actions/checkout@v4
+
+      - name: Catat waktu mulai setup
+        id: setup_start
+        run: echo "epoch=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Pasang Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Pastikan Chrome dan ffmpeg ada
+        run: |
+          set -euo pipefail
+          if ! command -v google-chrome >/dev/null 2>&1 \
+             && ! command -v google-chrome-stable >/dev/null 2>&1 \
+             && ! command -v chromium >/dev/null 2>&1 \
+             && ! command -v chromium-browser >/dev/null 2>&1; then
+            echo "Chrome tidak ada di runner, memasang google-chrome-stable..."
+            wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ./google-chrome-stable_current_amd64.deb
+          fi
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          node --version
+          (google-chrome --version || google-chrome-stable --version || chromium --version) 2>/dev/null || true
+          ffmpeg -version | head -1
+
+      - name: Catat waktu setup
+        run: |
+          SETUP_SECONDS=$(( $(date +%s) - ${{ steps.setup_start.outputs.epoch }} ))
+          echo "Waktu setup/install: ${SETUP_SECONDS} detik" | tee setup-time.txt
+          echo "SETUP_SECONDS=${SETUP_SECONDS}" >> "$GITHUB_ENV"
+
+      - name: Benchmark render 20 frame penuh 1080x1920
+        env:
+          BENCH_WINDOWS: ${{ inputs.windows }}
+        run: bash scripts/benchmark.sh
+
+      - name: Ringkasan hasil
+        if: always()
+        run: |
+          {
+            echo "## Benchmark render Kendi Ibu"
+            echo ""
+            echo "- Waktu setup/install: ${SETUP_SECONDS:-tidak tercatat} detik"
+            echo ""
+            if [ -f benchmark-out/report.md ]; then
+              cat benchmark-out/report.md
+            else
+              echo "Laporan benchmark tidak terbentuk; lihat log langkah benchmark."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Unggah frame dan laporan sebagai artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kendi-ibu-benchmark
+          path: |
+            benchmark-out/frames/*.jpg
+            benchmark-out/report.json
+            benchmark-out/report.md
+            benchmark-out/render.log
+            benchmark-out/warmup.log
+            setup-time.txt
+          if-no-files-found: warn
+          retention-days: 14
