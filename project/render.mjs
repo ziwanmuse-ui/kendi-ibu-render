@@ -11,6 +11,9 @@
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const SINI = path.dirname(fileURLToPath(import.meta.url)), AKAR = fs.existsSync(path.join(SINI, 'web')) ? SINI : path.resolve(SINI, '..');
+// Aset biner (font + tekstur) dikirim sebagai base64 di aset.b64.json karena
+// jalur push repo hanya menerima teks; bongkar yang belum ada sebelum render.
+{ for (const nama of fs.readdirSync(AKAR).filter(n => /^aset.*\.b64\.json$/.test(n)).sort()) for (const [rel, b64] of Object.entries(JSON.parse(fs.readFileSync(path.join(AKAR, nama), 'utf8')))) { const t = path.join(AKAR, rel); if (!fs.existsSync(t)) { fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, Buffer.from(b64, 'base64')); } } }
 const arg = (n) => { const i = process.argv.indexOf('--' + n); return i < 0 ? undefined : (process.argv[i + 1] || '').startsWith('--') || process.argv[i + 1] === undefined ? true : process.argv[i + 1]; };
 const MAC = process.platform === 'darwin', WIN = process.platform === 'win32', HOME = os.homedir();
 const mati = (m) => { console.error('\n✗ ' + m + '\n'); process.exit(1); };
