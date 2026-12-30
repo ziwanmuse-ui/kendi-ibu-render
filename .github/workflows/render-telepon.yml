@@ -1,0 +1,101 @@
+name: Render Telepon Jam Sebelas Malam 25 shard
+
+# Render visual 1.304 frame 1080x1920, 25 shard paralel, 3 Chrome per shard
+# (setelan benchmark Kendi Ibu: 7,5 detik/frame). Voice/audio final TIDAK
+# ada di repo publik ini; rakit MP4 + audio + QC penuh dilakukan lokal.
+on:
+  workflow_dispatch:
+  push:
+    branches: [render-telepon-jam-sebelas]
+    paths:
+      - ".github/workflows/render-telepon.yml"
+      - "project/**"
+      - "scripts/**"
+
+permissions:
+  contents: read
+
+jobs:
+  siapkan:
+    name: Bagi 1304 frame jadi 25 shard
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.bagi.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: bagi
+        run: |
+          MATRIX="$(python3 scripts/make_shards.py 1304 25)"
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "$MATRIX"
+
+  render:
+    name: Shard ${{ matrix.shard }} frame ${{ matrix.start }}-${{ matrix.end }}
+    needs: siapkan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.siapkan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pastikan Chrome ada
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1 \
+             && ! command -v google-chrome-stable >/dev/null 2>&1 \
+             && ! command -v chromium >/dev/null 2>&1; then
+            wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ./google-chrome-stable_current_amd64.deb
+          fi
+      - name: Render rentang shard ini
+        working-directory: project
+        env:
+          KISALORA_GPU_MODE: swiftshader
+        run: node render.mjs --rentang ${{ matrix.start }}-${{ matrix.end }} --jendela 3
+      - name: Periksa jumlah frame shard
+        run: |
+          WAJIB=$(( ${{ matrix.end }} - ${{ matrix.start }} + 1 ))
+          ADA=$(find project/frame -maxdepth 1 -name '*.jpg' | wc -l)
+          echo "Shard ${{ matrix.shard }}: $ADA/$WAJIB frame"
+          test "$ADA" -eq "$WAJIB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telepon-frames-${{ matrix.shard }}
+          path: project/frame/*.jpg
+          if-no-files-found: error
+          retention-days: 7
+
+  rakit:
+    name: Rakit MP4 bisu dan contact sheet
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unduh semua frame shard
+        uses: actions/download-artifact@v4
+        with:
+          pattern: telepon-frames-*
+          path: project/frame
+          merge-multiple: true
+      - name: Pastikan ffmpeg ada
+        run: |
+          command -v ffmpeg >/dev/null 2>&1 || {
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          }
+      - name: Rakit dan QC awal
+        run: bash scripts/assemble.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telepon-jam-sebelas-render
+          path: |
+            render-out/telepon-jam-sebelas-bisu.mp4
+            render-out/contact-sheet.jpg
+            render-out/qc.txt
+          if-no-files-found: error
+          retention-days: 14
