@@ -3392,58 +3392,57 @@ const LENGAN = {
 export const KATALOG = { HOOK, FACE, MP, RB };
 
 // ===== cast.js milik film ini =====
-// cast.js: gambar khusus "Kendi Ibu" — gelas, tumbler mahal, tas sekolah, ekspresi.
-HOOK.gelasAir = (p, x, y, s, o = {}) => withT(p, x, y, (o.py || 0) - 4 * s, 1, 1, () => {
-  const b = [[x - 42, y - 92], [x + 42, y - 92], [x + 34, y + 58], [x - 34, y + 58]];
-  p.poly(b, "rgba(214,240,246,.88)", 10);
-  p.clip(b, () => {
-    p.poly([[x - 44, y - 48], [x + 44, y - 56], [x + 44, y + 62], [x - 44, y + 62]], "#8fd8f2", 0);
-    p.stroke([[x - 24, y - 70], [x - 18, y + 38]], 8, "rgba(255,255,255,.75)");
-    for (const [a, c, r] of [[-12, -18, 6], [14, 8, 5], [2, 30, 4]]) p.ell(x + a, y + c, r, r, "rgba(255,255,255,.8)", 0);
-  });
-  p.poly(b, null, 10); p.ell(x, y - 92, 42, 10, "rgba(240,252,255,.95)", 8);
+// cast.js "Telepon Jam Sebelas Malam": HP di tangan, teko teh, ekspresi takut/sedih/lega.
+HOOK.hpKecil = (p, x, y, s, o = {}) => withT(p, x, y, (o.py || 0) - 4 * s, 1, 1, () => {
+  const b = rrect(x - 42, y - 118, x + 42, y + 42, 16);
+  p.gradFill(b, "#2b2f3a", "#14161e", DEF_LIGHT); p.poly(b, null, 10);
+  const layar = rrect(x - 32, y - 106, x + 32, y + 28, 10);
+  p.poly(layar, o.hpMati ? "#232733" : "#cfe8ff", 0);
+  if (!o.hpMati) { p.ell(x, y - 72, 17, 17, "#7fb4d8", 6); txt(p, "IBU", x, y - 30, 30, "#1d3550", 0, 0); p.ell(x - 14, y + 8, 9, 9, "#3fae5a", 5); p.ell(x + 14, y + 8, 9, 9, "#e2473f", 5); }
 });
-HOOK.tumblerMahal = (p, x, y, s, o = {}) => withT(p, x, y, (o.py || 0) + 3 * s, 1, 1, () => {
-  const b = [[x - 40, y - 112], [x + 40, y - 112], [x + 34, y + 86], [x - 34, y + 86]];
-  p.gradFill(b, "#315f66", "#17343d", DEF_LIGHT);
-  p.clip(b, () => {
-    p.poly([[x - 40, y - 34], [x + 40, y - 34], [x + 38, y - 8], [x - 38, y - 8]], "#d9a441", 0);
-    p.stroke([[x - 24, y - 96], [x - 18, y + 66]], 9, "rgba(255,255,255,.42)");
-    p.ell(x + 8, y + 34, 17, 17, "#f4e3b2", 5); txt(p, "★", x + 8, y + 36, 30, "#8a5a16", 0, 0);
-  });
-  p.poly(b, null, 11);
-  p.poly(rrect(x - 44, y - 142, x + 44, y - 108, 12), "#101820", 10);
-  p.poly(rrect(x - 16, y - 160, x + 22, y - 136, 8), "#d9a441", 8);
+HOOK.tekoKecil = (p, x, y, s, o = {}) => withT(p, x, y, (o.py || 0) - 18 * s, 1, 1, () => {
+  p.poly([[x - 58, y - 20], [x + 58, y - 20], [x + 44, y + 62], [x - 44, y + 62]], "#b8452e", 10);
+  p.poly([[x + 52, y - 12], [x + 104, y - 44], [x + 108, y - 22], [x + 58, y + 14]], "#b8452e", 9);
+  p.stroke(curve([x - 54, y - 6], [x - 96, y + 8], [x - 50, y + 42], 10), 13);
+  p.ell(x, y - 24, 34, 12, "#8e3320", 8); p.ell(x, y - 38, 10, 10, "#5f4228", 6);
+  p.stroke(curve([x + 104, y - 30], [x + 118, y + 30], [x + 112, y + 84], 10), 7, "rgba(160,90,40,.85)");
 });
-HOOK.tasSekolah = (p, x, o = {}) => {
-  if (o.back) {
-    const b = rrect(x - 104, 500, x + 104, 790, 42);
-    p.gradFill(b, "#315f9f", "#1d3d6e", DEF_LIGHT); p.poly(b, null, 12);
-    p.poly(rrect(x - 66, 636, x + 66, 752, 26), "#e8b13c", 10);
-    p.stroke(curve([x - 58, 512], [x, 462], [x + 58, 512], 10), 20); p.stroke(curve([x - 58, 512], [x, 462], [x + 58, 512], 10), 10, "#e8b13c");
-    return;
-  }
+FACE.anakTakut = { eye: ["small", "small"], brow: [-9, -7], mouth: "wave" };
+FACE.anakSedih = { eye: ["lid", "lid"], brow: [-8, -5], mouth: "frown" };
+FACE.anakLega = { eye: ["happy", "happy"], brow: [-6, -6], mouth: "grin" };
+FACE.anakNangis = { eye: ["squeeze", "squeeze"], brow: [-9, -9], mouth: "wave" };
+FACE.ibuLembut = { eye: ["lid", "lid"], brow: [-5, -5], mouth: "smile" };
+FACE.ibuCeria = { eye: ["happy", "happy"], brow: [-6, -6], mouth: "grin" };
+FACE.ibuBingung = { eye: ["dot", "dot"], brow: [-7, -3], mouth: "wave" };
+for (const n of ["anakTakut", "anakSedih", "anakLega", "anakNangis", "ibuLembut", "ibuCeria", "ibuBingung", "sad", "nervous", "relief", "nangis", "ramah", "bingung", "pasrah"])
+  if (FACE[n] && !FACE[n + "_"]) FACE[n + "_"] = { ...FACE[n], mouth: "-" };
+Object.assign(MP, {
+  pegangHP: [70, 62, 92, -34, 1], tuangTeh: [84, 40, 150, -6, 1],
+  pegangan: [95, 18, 178, 58, 1], tutupMuka: [70, 30, 16, -122, 1],
+  angkatHP: [72, 30, 58, -128, 1],
+});
+
+// ===== Karakter orisinal Pilihan A (dipakai storyboard, pilihan Tuan 2026-12-30) =====
+const keriput = (p, x, hc, kuat = 1) => {
+  const c = "rgba(112,62,48,.55)";
+  p.stroke(curve([x - 52, hc - 42], [x, hc - 52], [x + 52, hc - 42], 8), 4 * kuat, c);
+  p.stroke(curve([x - 46, hc - 24], [x, hc - 32], [x + 46, hc - 24], 8), 3.5 * kuat, c);
   for (const s of [-1, 1]) {
-    p.poly([[x + s * 104, 510], [x + s * 142, 548], [x + s * 136, 760], [x + s * 98, 724]], "#315f9f", 10);
-    p.stroke(curve([x + s * 66, 486], [x + s * 92, 590], [x + s * 72, 706], 12), 30);
-    p.stroke(curve([x + s * 66, 486], [x + s * 92, 590], [x + s * 72, 706], 12), 17, "#e8b13c");
+    p.stroke(curve([x + s * 58, hc + 34], [x + s * 72, hc + 58], [x + s * 52, hc + 82], 8), 4 * kuat, c);
+    p.stroke(curve([x + s * 34, hc + 48], [x + s * 48, hc + 66], [x + s * 38, hc + 88], 8), 3.5 * kuat, c);
   }
 };
-HOOK.rokSekolah = (p, x) => {
-  const q = [[x - 96, 700], [x + 96, 700], [x + 122, 872], [x - 122, 872]];
-  p.gradFill(q, "#c9342c", "#8e1f24", DEF_LIGHT);
-  p.clip(q, () => { for (const a of [-70, -35, 0, 35, 70]) p.stroke([[x + a, 706], [x + a * 1.22, 866]], 7, "rgba(80,10,20,.45)"); });
-  p.poly(q, null, 11); p.poly([[x - 98, 694], [x + 98, 694], [x + 98, 724], [x - 98, 724]], "#8e1f24", 8);
+HOOK.f0Keriput = (p, x, hc) => keriput(p, x, hc, 1);
+HOOK.f0Lelah38 = (p, x, hc) => {
+  const c = "rgba(112,62,48,.5)";
+  for (const s of [-1, 1]) p.stroke(curve([x + s * 12, hc + 44], [x + s * 28, hc + 54], [x + s * 46, hc + 44], 8), 4, c);
+  p.stroke(curve([x - 38, hc - 38], [x, hc - 46], [x + 38, hc - 38], 8), 3.5, c);
 };
-HOOK.rambutAnak = (p, x, hc) => {
-  for (const s of [-1, 1]) {
-    p.poly([[x + s * 104, hc - 72], [x + s * 138, hc + 42], [x + s * 126, hc + 210], [x + s * 88, hc + 196], [x + s * 92, hc + 20]], "#2a2230", 10);
-    p.ell(x + s * 118, hc + 222, 24, 24, "#e2473f", 8);
-  }
+// A: anak kemeja mustard belah samping beruban; ibu hijab lilac + daster bunga + jarik
+HOOK.h1RambutUbanA = (p, x, hc, o) => { HOOK.rambut(p, x, hc, o); for (const [a, b, c, d] of [[-72, -92, -104, -18], [-48, -118, -82, -42], [58, -116, 96, -34]]) p.stroke(curve([x + a, hc + b], [x + (a + c) / 2 - 8, hc + (b + d) / 2], [x + c, hc + d], 8), 4.5, "rgba(205,200,214,.75)"); };
+HOOK.bxKemejaA = (p, x, o) => {
+  if (!o.back) { p.stroke([[x, 512], [x, 790]], 6, "rgba(84,42,28,.75)"); for (let y = 552; y < 770; y += 44) p.dot(x, y, 6, "#fff3d6"); p.poly(rrect(x - 86, 592, x - 34, 650, 6), "rgba(255,243,214,.28)", 6); p.poly([[x - 46, 478], [x, 536], [x + 46, 478], [x + 30, 462], [x - 30, 462]], "#8a4b2a", 7); }
+  else p.stroke(curve([x - 70, 516], [x, 536], [x + 70, 516], 8), 7, "rgba(84,42,28,.65)");
 };
-FACE.songongAnak = { eye: ["lid", "lid"], brow: [-8, -5], mouth: "smirk" };
-FACE.ademKaget = { eye: ["shock", "shock"], brow: [-9, -9], mouth: "o" };
-FACE.ibuTenang = { eye: ["lid", "lid"], brow: [-4, -4], mouth: "smile" };
-FACE.ibuMenang = { eye: ["lid", "lid"], brow: [-7, -9], mouth: "smirk" };
-for (const n of ["songongAnak", "ademKaget", "ibuTenang", "ibuMenang"]) FACE[n + "_"] = { ...FACE[n], mouth: "-" };
-for (const n of ["bingung", "fokus", "kagum", "kepo", "ngangguk", "pasrah", "santai"]) if (FACE[n] && !FACE[n + "_"]) FACE[n + "_"] = { ...FACE[n], mouth: "-" };
+HOOK.bxDasterBungaA = (p, x) => { for (const [a, b, c] of [[-70, 560, "#fff3f6"], [42, 548, "#ffd9e8"], [-24, 640, "#ffd9e8"], [76, 652, "#fff3f6"], [-82, 716, "#ffd9e8"], [18, 744, "#fff3f6"]]) { for (let i = 0; i < 5; i++) p.ell(x + a + 15 * Math.cos(i * 1.257), b + 15 * Math.sin(i * 1.257), 11, 11, c, 0); p.dot(x + a, b, 7, "#e8a13a"); } };
+HOOK.midJarikA = (p, x) => { const q = [[x - 96, 700], [x + 96, 700], ...curve([x + 104, 800], [x + 102, 890], [x + 88, 940], 8), ...curve([x + 40, 954], [x - 50, 954], [x - 88, 940], 8), ...curve([x - 102, 890], [x - 104, 800], [x - 96, 700], 8)]; p.gradFill(q, "#7a4a63", "#4c2c42", DEF_LIGHT); p.clip(q, () => { for (let i = -3; i <= 3; i++) p.stroke(curve([x + i * 30, 700], [x + i * 36, 830], [x + i * 30, 950], 8), 6, "rgba(255,220,170,.55)"); }); p.poly(q, null, 11); };

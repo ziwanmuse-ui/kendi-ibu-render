@@ -3,8 +3,6 @@
 //   node render.mjs --pratinjau      versi kecil dan cepat untuk cek gerak
 //   node render.mjs --shot 6A,12C    render ulang shot itu saja, sisanya dipakai lagi
 //   node render.mjs --jendela 4      jumlah Chrome yang bekerja bersamaan (bawaan 3)
-// Kaggle/Linux GPU: KISALORA_GPU_MODE=vulkan|egl|default|swiftshader
-//                   KISALORA_REQUIRE_GPU=1  gagal cepat bila WebGL jatuh ke SwiftShader/CPU
 // Untuk mengerjakan film (gambar saja, tanpa video, selalu digambar ulang):
 //   --cek 0,40,88-120   frame tertentu ke folder check/      --langkah 3  lompat tiap 3 frame
 //   --adegan THUMB      adegan di luar film (story.js: lain) ke folder check/
@@ -15,10 +13,6 @@ import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath } 
 const SINI = path.dirname(fileURLToPath(import.meta.url)), AKAR = fs.existsSync(path.join(SINI, 'web')) ? SINI : path.resolve(SINI, '..');
 const arg = (n) => { const i = process.argv.indexOf('--' + n); return i < 0 ? undefined : (process.argv[i + 1] || '').startsWith('--') || process.argv[i + 1] === undefined ? true : process.argv[i + 1]; };
 const MAC = process.platform === 'darwin', WIN = process.platform === 'win32', HOME = os.homedir();
-const GPU_MODE = (process.env.KISALORA_GPU_MODE || (MAC ? 'metal' : WIN ? 'default' : 'swiftshader')).toLowerCase();
-const REQUIRE_GPU = process.env.KISALORA_REQUIRE_GPU === '1';
-if (!['metal','default','vulkan','egl','swiftshader'].includes(GPU_MODE)) { console.error('\n✗ KISALORA_GPU_MODE harus vulkan, egl, default, atau swiftshader\n'); process.exit(1); }
-if (REQUIRE_GPU && GPU_MODE === 'swiftshader') { console.error('\n✗ KISALORA_REQUIRE_GPU=1 tidak bisa digabung dengan mode swiftshader\n'); process.exit(1); }
 const mati = (m) => { console.error('\n✗ ' + m + '\n'); process.exit(1); };
 // ---------- Chrome ----------
 const isi = (d, re, ...sub) => { try { return fs.readdirSync(d).filter((n) => re.test(n)).sort((a, b) => +(/\d+$/.exec(b) || [0])[0] - +(/\d+$/.exec(a) || [0])[0]).flatMap((n) => sub.map((s) => path.join(d, n, s))); } catch { return []; } };
@@ -53,24 +47,13 @@ const srv = http.createServer((q, s) => { const u = new URL(q.url, 'http://x'), 
   if (q.method === 'POST') { const B = []; q.on('data', (d) => B.push(d)); q.on('end', () => { const b = Buffer.concat(B);
     if (u.pathname === '/api/f') { const n = +u.searchParams.get('n'), p = jalur(n); fs.writeFileSync(p + '.tmp', b); fs.renameSync(p + '.tmp', p); if (sisa.delete(n)) { siap++; if (!t0) t0 = Date.now(); laju(); if (!sisa.size) setTimeout(beres, 150); } return ok(); }
     if (u.pathname === '/api/awas') { for (const x of b.toString().split('\n')) if (x && !awas.has(x)) { awas.add(x); console.log('\n! ' + x); } return ok(); }
-    if (u.pathname === '/api/info') { if (!info) { info = b.toString(); console.log('GPU   : ' + info); console.log('Mode  : ' + GPU_MODE + (REQUIRE_GPU ? ' (GPU wajib)' : ''));
-      if (REQUIRE_GPU && /swiftshader|software|basic render|llvmpipe|tidak diketahui/i.test(info)) { ok(); tutup = true; for (const i in W) W[i].p.kill('SIGKILL'); mati('WebGL tidak memakai GPU sungguhan (renderer: ' + info + '). Render dihentikan agar kuota tidak habis di CPU. Coba mode vulkan/egl/default lain atau periksa driver NVIDIA di notebook.'); }
-      if ((MAC || WIN) && layar === 'headless' && /swiftshader|software|basic render/i.test(info)) { console.log('        Chrome tersembunyi tidak memakai GPU, jadi kubuka sebagai jendela biasa. Biarkan jendelanya terbuka.'); layar = 'jendela'; for (const i in W) { W[i].p.kill(); } } } return ok(); }
+    if (u.pathname === '/api/info') { if (!info) { info = b.toString(); console.log('GPU   : ' + info); if ((MAC || WIN) && layar === 'headless' && /swiftshader|software|basic render/i.test(info)) { console.log('        Chrome tersembunyi tidak memakai GPU, jadi kubuka sebagai jendela biasa. Biarkan jendelanya terbuka.'); layar = 'jendela'; for (const i in W) { W[i].p.kill(); } } } return ok(); }
     if (u.pathname === '/api/galat') { ok(); tutup = true; for (const i in W) W[i].p.kill(); mati('Galat di halaman:\n' + b.toString()); } s.writeHead(404); s.end(); }); return; }
   const p = path.resolve(WEB, '.' + decodeURIComponent(u.pathname)); if (!p.startsWith(WEB + path.sep) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': T[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); fs.createReadStream(p).pipe(s); });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'render-')), dtk = (x) => `${Math.floor(x / 60)}:${String(Math.round(x) % 60).padStart(2, '0')}`, TTY = process.stdout.isTTY; let cetak = 0;
 const laju = () => { const n = Date.now(); if (n - cetak < (TTY ? 500 : 20000) && sisa.size) return; cetak = n; const v = (siap - 1) / Math.max(0.5, (n - t0) / 1000), p = siap / TOT; process.stdout.write(`${TTY ? '\r' : ''}${'█'.repeat(Math.round(p * 24)).padEnd(24, '░')} ${siap}/${TOT} frame  ${v.toFixed(1)} fps  sisa ${v > 0 ? dtk(sisa.size / v) : '-'}   ${TTY ? '' : '\n'}`); };
 const buka = (i) => { const a = ['--user-data-dir=' + path.join(tmp, 'w' + i), '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-component-update', '--disable-background-networking', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--window-size=' + (layar === 'headless' ? '1080,1920' : '420,760'), '--force-device-scale-factor=1'];
-  if (layar === 'headless') a.push('--headless=new');
-  if (MAC) a.push('--use-angle=metal');
-  if (!MAC && !WIN) {
-    a.push('--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu-sandbox');
-    if (GPU_MODE === 'vulkan') a.push('--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface');
-    else if (GPU_MODE === 'egl') a.push('--use-gl=angle', '--use-angle=gl-egl');
-    else if (GPU_MODE === 'swiftshader') a.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
-    // mode default: jangan paksa ANGLE; biarkan Chrome memilih backend GPU-nya.
-  }
-  a.push(`http://127.0.0.1:${srv.address().port}/render.html?w=${i}${arg('polos') ? '&polos=1' : ''}${UK[uk]}`);
+  if (layar === 'headless') a.push('--headless=new'); if (MAC) a.push('--use-angle=metal'); if (!MAC && !WIN) a.push('--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'); a.push(`http://127.0.0.1:${srv.address().port}/render.html?w=${i}${arg('polos') ? '&polos=1' : ''}${UK[uk]}`);
   const p = spawn(CR, a, { stdio: 'ignore' }), c = (W[i] ||= { ulang: 0 }); c.p = p; c.t = Date.now(); p.on('error', (e) => mati('Chrome gagal dibuka: ' + e.message)); p.on('exit', () => { if (tutup || !sisa.size) return; const h = (pegang[i] || []).filter((f) => sisa.has(f)); pegang[i] = null; if (h.length) antre.unshift(h); if (++c.ulang > 6) mati('Chrome terus tertutup. Coba: node render.mjs --jendela 1'); setTimeout(() => buka(i), 600); }); };
 const jaga = setInterval(() => { for (const i in W) if (Date.now() - W[i].t > 180000) W[i].p.kill('SIGKILL'); }, 5000);
 process.on('SIGINT', () => { tutup = true; for (const i in W) W[i].p.kill(); console.log('\nDihentikan. Jalankan lagi perintah yang sama untuk melanjutkan.'); process.exit(0); });
