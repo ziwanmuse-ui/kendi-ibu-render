@@ -3392,57 +3392,276 @@ const LENGAN = {
 export const KATALOG = { HOOK, FACE, MP, RB };
 
 // ===== cast.js milik film ini =====
-// cast.js "Telepon Jam Sebelas Malam": HP di tangan, teko teh, ekspresi takut/sedih/lega.
-HOOK.hpKecil = (p, x, y, s, o = {}) => withT(p, x, y, (o.py || 0) - 4 * s, 1, 1, () => {
-  const b = rrect(x - 42, y - 118, x + 42, y + 42, 16);
-  p.gradFill(b, "#2b2f3a", "#14161e", DEF_LIGHT); p.poly(b, null, 10);
-  const layar = rrect(x - 32, y - 106, x + 32, y + 28, 10);
-  p.poly(layar, o.hpMati ? "#232733" : "#cfe8ff", 0);
-  if (!o.hpMati) { p.ell(x, y - 72, 17, 17, "#7fb4d8", 6); txt(p, "IBU", x, y - 30, 30, "#1d3550", 0, 0); p.ell(x - 14, y + 8, 9, 9, "#3fae5a", 5); p.ell(x + 14, y + 8, 9, 9, "#e2473f", 5); }
-});
-HOOK.tekoKecil = (p, x, y, s, o = {}) => withT(p, x, y, (o.py || 0) - 18 * s, 1, 1, () => {
-  p.poly([[x - 58, y - 20], [x + 58, y - 20], [x + 44, y + 62], [x - 44, y + 62]], "#b8452e", 10);
-  p.poly([[x + 52, y - 12], [x + 104, y - 44], [x + 108, y - 22], [x + 58, y + 14]], "#b8452e", 9);
-  p.stroke(curve([x - 54, y - 6], [x - 96, y + 8], [x - 50, y + 42], 10), 13);
-  p.ell(x, y - 24, 34, 12, "#8e3320", 8); p.ell(x, y - 38, 10, 10, "#5f4228", 6);
-  p.stroke(curve([x + 104, y - 30], [x + 118, y + 30], [x + 112, y + 84], 10), 7, "rgba(160,90,40,.85)");
-});
-FACE.anakTakut = { eye: ["small", "small"], brow: [-9, -7], mouth: "wave" };
-FACE.anakSedih = { eye: ["lid", "lid"], brow: [-8, -5], mouth: "frown" };
-FACE.anakLega = { eye: ["happy", "happy"], brow: [-6, -6], mouth: "grin" };
-FACE.anakNangis = { eye: ["squeeze", "squeeze"], brow: [-9, -9], mouth: "wave" };
-FACE.ibuLembut = { eye: ["lid", "lid"], brow: [-5, -5], mouth: "smile" };
-FACE.ibuCeria = { eye: ["happy", "happy"], brow: [-6, -6], mouth: "grin" };
-FACE.ibuBingung = { eye: ["dot", "dot"], brow: [-7, -3], mouth: "wave" };
-for (const n of ["anakTakut", "anakSedih", "anakLega", "anakNangis", "ibuLembut", "ibuCeria", "ibuBingung", "sad", "nervous", "relief", "nangis", "ramah", "bingung", "pasrah"])
-  if (FACE[n] && !FACE[n + "_"]) FACE[n + "_"] = { ...FACE[n], mouth: "-" };
-Object.assign(MP, {
-  pegangHP: [70, 62, 92, -34, 1], tuangTeh: [84, 40, 150, -6, 1],
-  pegangan: [95, 18, 178, 58, 1], tutupMuka: [70, 30, 16, -122, 1],
-  angkatHP: [72, 30, 58, -128, 1],
-});
+// cast.js — gambar khusus seri "Rumah Terakhir Ibu" (6 tokoh tetap, 7 episode).
+// Kanvas 1000x1000, tengah badan x=500, telapak y=975, bahu y±566, pusat kepala y±414.
+// Mesin tidak diubah; berkas ini hanya pakaian, rambut, wajah, dan benda penanda tokoh.
 
-// ===== Karakter orisinal Pilihan A (dipakai storyboard, pilihan Tuan 2026-12-30) =====
-const keriput = (p, x, hc, kuat = 1) => {
-  const c = "rgba(112,62,48,.55)";
-  p.stroke(curve([x - 52, hc - 42], [x, hc - 52], [x + 52, hc - 42], 8), 4 * kuat, c);
-  p.stroke(curve([x - 46, hc - 24], [x, hc - 32], [x + 46, hc - 24], 8), 3.5 * kuat, c);
+// ---------- ekspresi khas tokoh ----------
+FACE.galihTenang = { eye: ["dot", "dot"], brow: [-4, 0], mouth: "dash" };
+FACE.ibuTegas = { eye: ["dot", "dot"], brow: [-4, -4], mouth: "smile" };
+FACE.dimasDefensif = { eye: ["dot", "dot"], brow: [3, -3], mouth: "dash" };
+FACE.sariTerkontrol = { eye: ["dot", "dot"], brow: [-3, -6], mouth: "smile" };
+FACE.niaCemas = { eye: ["dot", "dot"], brow: [-6, 0], mouth: "smile" };
+FACE.bimoRamah = { eye: ["dot", "dot"], brow: [-6, -6], mouth: "grin" };
+for (const n of ["galihTenang", "ibuTegas", "dimasDefensif", "sariTerkontrol", "niaCemas", "bimoRamah"]) FACE[n + "_"] = { ...FACE[n], mouth: "-" };
+
+// ---------- pembantu gambar ----------
+const rtiBunga = (p, cx, cy, r, kelopak, tengah) => {
+  for (let i = 0; i < 6; i++) p.ell(cx + r * Math.cos(i * 1.047), cy + r * Math.sin(i * 1.047), r * 0.72, r * 0.72, kelopak, 0);
+  p.dot(cx, cy, r * 0.52, tengah);
+};
+const rtiGaris = (p, pts, w = 4.5, c = "rgba(90,52,38,.55)") => p.stroke(pts, w, c);
+
+// ---------- rambut ----------
+// Galih 39 memakai rambut pendek rapi bawaan mesin (hat: 'hair'), tanpa kumis/janggut.
+// Dimas 45: cepak (rb C) + sedikit uban di pelipis dan beberapa helai di atas,
+// supaya umurnya terbaca dan tidak seperti anak muda. Sedikit saja: bukan putih penuh,
+// bukan kakek, bukan bercak/tongkat. Helai mengikuti arah sisiran cepak.
+const rtiUbanDimas = (p, x, hc, belakang = false) => {
+  const terang = "rgba(208,201,195,.88)", redup = "rgba(176,168,162,.8)";
+  for (const s of [-1, 1]) { // pelipis/sisi: tiga helai pendek, panjang dan sudutnya tidak seragam
+    p.stroke(curve([x + s * 80, hc - 102], [x + s * 93, hc - 89], [x + s * 102, hc - 71], 7), 5.5, terang);
+    p.stroke(curve([x + s * 70, hc - 90], [x + s * 85, hc - 77], [x + s * 97, hc - 58], 7), 5, redup);
+    p.stroke(curve([x + s * 89, hc - 112], [x + s * 99, hc - 99], [x + s * 106, hc - 84], 7), 4.5, terang);
+    if (belakang) p.stroke(curve([x + s * 84, hc - 66], [x + s * 95, hc - 51], [x + s * 101, hc - 33], 7), 4.5, redup);
+  }
+  // tiga helai saja di atas, mengikuti arah rambut cepak ke depan
+  p.stroke(curve([x - 34, hc - 138], [x - 45, hc - 125], [x - 54, hc - 111], 7), 4.5, redup);
+  p.stroke(curve([x - 4, hc - 146], [x - 13, hc - 131], [x - 20, hc - 116], 7), 4.5, terang);
+  p.stroke(curve([x + 34, hc - 140], [x + 26, hc - 126], [x + 18, hc - 112], 7), 4, redup);
+};
+HOOK.rambutDimas = (p, x, hc, o) => { HOOK.rambut(p, x, hc, o); rtiUbanDimas(p, x, hc); };
+HOOK.rambutDimasBelakang = (p, x, hc, o) => { HOOK.rambutB(p, x, hc, o); rtiUbanDimas(p, x, hc, true); };
+// Pose silang rendah Dimas: lengan menutup kancing perut bawaan mesin.
+Object.assign(MP, { dimasCross: [44, 92, -78, 104] });
+// Bimo 44: belah tengah licin (rb B) + kilau sisiran.
+HOOK.rambutBimo = (p, x, hc, o) => {
+  HOOK.rambut(p, x, hc, o);
+  for (const s of [-1, 1]) p.stroke(curve([x + s * 8, hc - 118], [x + s * 62, hc - 104], [x + s * 96, hc - 44], 9), 4, "rgba(255,255,255,.18)");
+};
+// Nia 36: rambut panjang lurus sampai bahu, poni belah samping.
+HOOK.rambutNiaBelakang = (p, x, hc, o) => {
+  const C = "#33241f";
+  if (o.back) { // tampak belakang: massa rambut penuh sampai bahu
+    const q = [[x - 110, hc - 30], ...curve([x - 122, hc + 70], [x - 116, hc + 140], [x - 88, hc + 172], 10),
+      ...curve([x - 36, hc + 188], [x + 36, hc + 188], [x + 88, hc + 172], 10),
+      ...curve([x + 116, hc + 140], [x + 122, hc + 70], [x + 110, hc - 30], 10),
+      ...curve([x + 66, hc - 108], [x, hc - 132], [x - 66, hc - 108], 10)];
+    p.gradFill(q, C, mul(C, [0.62, 0.6, 0.72]), DEF_LIGHT); p.poly(q, null, 11);
+    for (const s of [-1, 1]) p.stroke(curve([x + s * 96, hc + 6], [x + s * 104, hc + 84], [x + s * 90, hc + 156], 9), 5, "rgba(255,230,200,.28)");
+    return;
+  }
+  // tampak depan: hanya panel samping di belakang pipi/bahu, dada cardigan tetap terlihat
   for (const s of [-1, 1]) {
-    p.stroke(curve([x + s * 58, hc + 34], [x + s * 72, hc + 58], [x + s * 52, hc + 82], 8), 4 * kuat, c);
-    p.stroke(curve([x + s * 34, hc + 48], [x + s * 48, hc + 66], [x + s * 38, hc + 88], 8), 3.5 * kuat, c);
+    const q = [[x + s * 78, hc - 66], ...curve([x + s * 124, hc - 10], [x + s * 126, hc + 96], [x + s * 104, hc + 168], 10),
+      ...curve([x + s * 88, hc + 182], [x + s * 76, hc + 120], [x + s * 74, hc + 30], 9)];
+    p.gradFill(q, C, mul(C, [0.62, 0.6, 0.72]), DEF_LIGHT); p.poly(q, null, 10);
   }
 };
-HOOK.f0Keriput = (p, x, hc) => keriput(p, x, hc, 1);
-HOOK.f0Lelah38 = (p, x, hc) => {
-  const c = "rgba(112,62,48,.5)";
-  for (const s of [-1, 1]) p.stroke(curve([x + s * 12, hc + 44], [x + s * 28, hc + 54], [x + s * 46, hc + 44], 8), 4, c);
-  p.stroke(curve([x - 38, hc - 38], [x, hc - 46], [x + 38, hc - 38], 8), 3.5, c);
+HOOK.rambutNiaDepan = (p, x, hc, o) => {
+  const C = "#33241f";
+  const q = [[x - 112, hc + 18], ...curve([x - 118, hc - 80], [x - 60, hc - 126], [x + 6, hc - 124], 10),
+    ...curve([x + 74, hc - 122], [x + 116, hc - 70], [x + 112, hc + 18], 10),
+    [x + 78, hc - 26], [x + 34, hc - 52], [x - 18, hc - 40], [x - 62, hc - 58], [x - 88, hc - 20]];
+  p.gradFill(q, C, mul(C, [0.62, 0.6, 0.72]), DEF_LIGHT); p.poly(q, null, 11);
+  for (const s of [-1, 1]) { // juntaian samping membingkai pipi
+    const j = [[x + s * 98, hc - 30], ...curve([x + s * 116, hc + 44], [x + s * 112, hc + 100], [x + s * 94, hc + 134], 9),
+      ...curve([x + s * 90, hc + 84], [x + s * 90, hc + 32], [x + s * 84, hc - 18], 9)];
+    p.gradFill(j, C, mul(C, [0.62, 0.6, 0.72]), DEF_LIGHT); p.poly(j, null, 10);
+  }
 };
-// A: anak kemeja mustard belah samping beruban; ibu hijab lilac + daster bunga + jarik
-HOOK.h1RambutUbanA = (p, x, hc, o) => { HOOK.rambut(p, x, hc, o); for (const [a, b, c, d] of [[-72, -92, -104, -18], [-48, -118, -82, -42], [58, -116, 96, -34]]) p.stroke(curve([x + a, hc + b], [x + (a + c) / 2 - 8, hc + (b + d) / 2], [x + c, hc + d], 8), 4.5, "rgba(205,200,214,.75)"); };
-HOOK.bxKemejaA = (p, x, o) => {
-  if (!o.back) { p.stroke([[x, 512], [x, 790]], 6, "rgba(84,42,28,.75)"); for (let y = 552; y < 770; y += 44) p.dot(x, y, 6, "#fff3d6"); p.poly(rrect(x - 86, 592, x - 34, 650, 6), "rgba(255,243,214,.28)", 6); p.poly([[x - 46, 478], [x, 536], [x + 46, 478], [x + 30, 462], [x - 30, 462]], "#8a4b2a", 7); }
-  else p.stroke(curve([x - 70, 516], [x, 536], [x + 70, 516], 8), 7, "rgba(84,42,28,.65)");
+
+// ---------- wajah (f0: digambar sebelum mata/mulut) ----------
+// Galih: kantong mata tipis + garis senyum halus = lelah menahan rasa bersalah, bukan tua.
+HOOK.wajahGalih = (p, x, hc) => {
+  for (const s of [-1, 1])
+    rtiGaris(p, curve([x + s * 18, hc + 50], [x + s * 34, hc + 57], [x + s * 50, hc + 50], 7), 3.5, "rgba(90,52,38,.35)");
 };
-HOOK.bxDasterBungaA = (p, x) => { for (const [a, b, c] of [[-70, 560, "#fff3f6"], [42, 548, "#ffd9e8"], [-24, 640, "#ffd9e8"], [76, 652, "#fff3f6"], [-82, 716, "#ffd9e8"], [18, 744, "#fff3f6"]]) { for (let i = 0; i < 5; i++) p.ell(x + a + 15 * Math.cos(i * 1.257), b + 15 * Math.sin(i * 1.257), 11, 11, c, 0); p.dot(x + a, b, 7, "#e8a13a"); } };
-HOOK.midJarikA = (p, x) => { const q = [[x - 96, 700], [x + 96, 700], ...curve([x + 104, 800], [x + 102, 890], [x + 88, 940], 8), ...curve([x + 40, 954], [x - 50, 954], [x - 88, 940], 8), ...curve([x - 102, 890], [x - 104, 800], [x - 96, 700], 8)]; p.gradFill(q, "#7a4a63", "#4c2c42", DEF_LIGHT); p.clip(q, () => { for (let i = -3; i <= 3; i++) p.stroke(curve([x + i * 30, 700], [x + i * 36, 830], [x + i * 30, 950], 8), 6, "rgba(255,220,170,.55)"); }); p.poly(q, null, 11); };
+// Ibu Lastri 68: garis pipi dan bawah mata jelas tapi lembut + bros emas di hijab. Berumur, tidak rapuh.
+HOOK.wajahIbu = (p, x, hc) => {
+  for (const s of [-1, 1]) {
+    rtiGaris(p, curve([x + s * 14, hc + 46], [x + s * 34, hc + 56], [x + s * 54, hc + 46], 7), 5);
+    rtiGaris(p, curve([x + s * 34, hc + 62], [x + s * 48, hc + 84], [x + s * 40, hc + 104], 8), 5);
+    rtiGaris(p, curve([x + s * 58, hc + 30], [x + s * 68, hc + 48], [x + s * 64, hc + 66], 7), 4);
+  }
+  p.ell(x, hc + 168, 16, 16, "#e8b84a", 7); p.dot(x, hc + 168, 6.5, "#b8542e");
+};
+// Dimas 45: garis dahi + kantong mata lebih dalam dari Galih.
+HOOK.wajahDimas = (p, x, hc) => {
+  rtiGaris(p, curve([x - 46, hc - 30], [x, hc - 23], [x + 46, hc - 30], 9), 4, "rgba(90,52,38,.4)");
+  for (const s of [-1, 1])
+    rtiGaris(p, curve([x + s * 16, hc + 52], [x + s * 34, hc + 60], [x + s * 52, hc + 52], 7), 4, "rgba(90,52,38,.45)");
+};
+// Sari 42: anting emas kecil, wajah bersih terkontrol.
+HOOK.wajahSari = (p, x, hc) => {
+  for (const s of [-1, 1]) {
+    p.dot(x + s * 114, hc + 44, 8, "#e8b84a"); p.dot(x + s * 114, hc + 44, 3.5, "#fff3d6");
+    p.stroke(curve([x + s * 8, hc - 4], [x + s * 28, hc - 12], [x + s * 50, hc - 6], 7), 7, "#3a2a22"); // alis di bawah garis rambut
+    rtiGaris(p, curve([x + s * 34, hc + 64], [x + s * 44, hc + 80], [x + s * 38, hc + 94], 7), 3.5, "rgba(90,52,38,.35)");
+  }
+};
+// Nia 36: rona pipi tipis + tahi lalat kecil.
+HOOK.wajahNia = (p, x, hc) => {
+  for (const s of [-1, 1]) p.ell(x + s * 62, hc + 62, 20, 11, "rgba(232,130,110,.4)", 0);
+  p.dot(x + 44, hc + 84, 4.5, "#5a3a2a");
+};
+// Bimo 44: garis senyum licin.
+HOOK.wajahBimo = (p, x, hc) => {
+  for (const s of [-1, 1]) rtiGaris(p, curve([x + s * 34, hc + 62], [x + s * 48, hc + 82], [x + s * 42, hc + 100], 8), 4.5);
+};
+
+// ---------- pakaian badan (bx, terpotong siluet badan) ----------
+// Galih: kemeja mustard + tali ransel hitam di bahu; tampak belakang = ransel penuh.
+HOOK.kemejaGalih = (p, x, o) => {
+  if (o.back) {
+    const q = rrect(x - 82, 496, x + 82, 764, 42);
+    p.gradFill(q, "#2b2830", "#17151c", DEF_LIGHT); p.poly(q, null, 12);
+    p.poly(rrect(x - 52, 620, x + 52, 736, 26), "#3a3642", 9);
+    p.stroke([[x - 52, 664], [x + 52, 664]], 7, "#8a8496");
+    p.poly(rrect(x - 30, 520, x + 30, 566, 12), "#3a3642", 8);
+    return;
+  }
+  for (const s of [-1, 1]) { // tali ransel
+    p.poly([[x + s * 48, 486], [x + s * 80, 496], [x + s * 76, 768], [x + s * 46, 768]], "#26242a", 9);
+    p.poly(rrect(x + s * 62 - 13, 636, x + s * 62 + 13, 672, 5), "#9a94a6", 6);
+  }
+  p.stroke([[x - 62, 656], [x + 62, 656]], 13, "#26242a"); // tali dada
+  for (const s of [-1, 1]) p.poly([[x, 512], [x + s * 52, 484], [x + s * 42, 544]], mul(o.cloth, [0.7, 0.66, 0.74]), 8); // kerah
+  p.stroke([[x, 540], [x, 786]], 6, "rgba(90,58,20,.65)");
+  for (let i = 0; i < 4; i++) p.dot(x, 576 + i * 52, 6, "#7a5218");
+  p.poly(rrect(x - 44, 580, x - 6, 628, 6), mul(o.cloth, [0.88, 0.84, 0.86]), 7); // saku dada
+};
+// Ibu: daster bunga besar krem/kuning di atas plum tua.
+HOOK.dasterIbu = (p, x) => {
+  for (const [a, b, r] of [[-62, 566, 17], [48, 548, 15], [-16, 648, 19], [72, 676, 16], [-78, 716, 15], [22, 752, 17], [-40, 792, 13]])
+    rtiBunga(p, x + a, b, r, "#fff3d6", "#e8a13a");
+  for (const [a, b] of [[-6, 592], [86, 612], [-92, 660], [52, 716]])
+    p.ell(x + a, b, 16, 8, "#5f8f5a", 0, 0, 360, 35);
+};
+// Dimas: polo biru tua, kerah V dan kancing plaket di atas perut.
+HOOK.poloDimas = (p, x, o) => {
+  if (o.back) return;
+  for (const s of [-1, 1]) p.poly([[x, 548], [x + s * 54, 512], [x + s * 44, 574]], mul(o.cloth, [0.68, 0.64, 0.76]), 8);
+  p.poly([[x - 17, 544], [x + 17, 544], [x + 17, 648], [x - 17, 648]], mul(o.cloth, [0.82, 0.8, 0.86]), 7);
+  for (let i = 0; i < 3; i++) p.dot(x, 572 + i * 34, 6, "#d8dee8");
+  p.stroke(curve([x - 86, 606], [x, 622], [x + 86, 606], 10), 5, "rgba(255,255,255,.28)"); // garis dada polo
+};
+// Sari: blus hijau + tali selempang cokelat dan tas di pinggul.
+HOOK.blusSari = (p, x, o) => {
+  for (const s of [-1, 1]) p.poly([[x, 514], [x + s * 48, 486], [x + s * 38, 542]], mul(o.cloth, [0.7, 0.66, 0.74]), 8);
+  p.stroke([[x, 542], [x, 700]], 6, "rgba(16,60,40,.6)");
+  for (let i = 0; i < 3; i++) p.dot(x, 578 + i * 46, 6, "#e8e2cc");
+  p.stroke([[x - 84, 500], [x + 58, 656]], 30, INK); p.stroke([[x - 84, 500], [x + 58, 656]], 19, "#7a5230");
+  const tas = rrect(x + 8, 642, x + 94, 744, 16);
+  p.gradFill(tas, "#8a5f36", "#5e3f22", DEF_LIGHT); p.poly(tas, null, 10);
+  p.poly([[x + 8, 642], [x + 94, 642], [x + 94, 686], [x + 8, 686]], "#6e4a28", 8);
+  p.ell(x + 51, 688, 11, 11, "#e8b84a", 6);
+};
+// Nia: cardigan krem terbuka, kaos dalam dusty rose, kancing di tepi cardigan.
+HOOK.cardiganNia = (p, x, o) => {
+  if (o.back) { p.stroke(curve([x - 70, 516], [x, 534], [x + 70, 516], 9), 6, "rgba(140,116,84,.7)"); return; }
+  p.poly([[x - 42, 492], [x + 42, 492], [x + 50, 800], [x - 50, 800]], "#c98a94", 9); // kaos dalam
+  for (const s of [-1, 1]) {
+    p.stroke(curve([x + s * 44, 496], [x + s * 54, 640], [x + s * 52, 798], 12), 9, "rgba(140,116,84,.85)");
+    for (let i = 0; i < 4; i++) p.dot(x + s * 60, 566 + i * 58, 7, "#a8895e");
+    p.poly(rrect(x + s * 96 - 24, 700, x + s * 96 + 24, 748, 8), mul(o.cloth, [0.9, 0.86, 0.84]), 7); // saku cardigan
+  }
+};
+// Bimo: kemeja abu terang bergaris halus + saku dan pulpen.
+HOOK.kemejaBimo = (p, x, o) => {
+  if (o.back) { p.stroke([[x - 76, 522], [x + 76, 522]], 6, "rgba(90,100,120,.6)"); return; }
+  for (let i = -3; i <= 3; i++) if (i) p.stroke([[x + i * 30, 500], [x + i * 30, 796]], 4, "rgba(120,132,152,.45)");
+  for (const s of [-1, 1]) p.poly([[x, 512], [x + s * 52, 484], [x + s * 42, 544]], "#eef1f6", 8);
+  p.stroke([[x, 540], [x, 790]], 6, "rgba(90,100,120,.65)");
+  for (let i = 0; i < 4; i++) p.dot(x, 576 + i * 52, 6, "#5a6a82");
+  p.poly(rrect(x + 30, 580, x + 72, 630, 6), "#e4e9f2", 7);
+  p.stroke([[x + 58, 566], [x + 58, 604]], 10, "#2e4a7a"); p.dot(x + 58, 562, 6, "#e8b84a");
+};
+
+// ---------- bawahan (mid) ----------
+const rtiRok = (p, x, atas, bawah, warna, gelap, lipat) => {
+  const q = [[x - 96, atas], [x + 96, atas], ...curve([x + 104, (atas + bawah) / 2], [x + 100, bawah - 30], [x + 88, bawah], 8),
+    ...curve([x + 40, bawah + 14], [x - 40, bawah + 14], [x - 88, bawah], 8),
+    ...curve([x - 100, bawah - 30], [x - 104, (atas + bawah) / 2], [x - 96, atas], 8)];
+  p.gradFill(q, warna, gelap, DEF_LIGHT);
+  p.clip(q, () => { for (let i = -3; i <= 3; i++) if (i) p.stroke(curve([x + i * 28, atas], [x + i * 32, (atas + bawah) / 2], [x + i * 28, bawah], 8), 5, lipat); });
+  p.poly(q, null, 11);
+  return q;
+};
+// Ibu: jarik cokelat batik kawung sederhana + lipatan diagonal.
+HOOK.jarikIbu = (p, x) => {
+  const q = rtiRok(p, x, 700, 940, "#6b4a35", "#46301f", "rgba(255,226,180,.35)");
+  p.clip(q, () => {
+    for (let r = 0; r < 4; r++) for (let c = -2; c <= 2; c++) {
+      const u = x + c * 52 + (r % 2) * 26, v = 748 + r * 54;
+      for (const a of [45, 135, 225, 315]) p.ell(u + 11 * Math.cos(a * Math.PI / 180), v + 11 * Math.sin(a * Math.PI / 180), 10, 6, "rgba(255,232,196,.8)", 0, 0, 360, a);
+      p.dot(u, v, 3.5, "#e8c98a");
+    }
+    p.stroke([[x - 92, 706], [x + 60, 946]], 10, "rgba(40,24,14,.55)");
+  });
+  p.poly([[x - 96, 700], [x + 96, 700], [x + 96, 730], [x - 96, 730]], "#54382a", 9);
+};
+HOOK.rokSari = (p, x) => { rtiRok(p, x, 706, 932, "#4f4238", "#332a24", "rgba(255,240,214,.28)"); };
+HOOK.rokNia = (p, x) => {
+  const q = rtiRok(p, x, 706, 936, "#9a7b8c", "#6e5566", "rgba(255,240,230,.35)");
+  p.clip(q, () => p.poly([[x - 110, 902], [x + 110, 902], [x + 110, 936], [x - 110, 936]], "rgba(255,243,214,.85)", 0));
+};
+
+// ---------- benda di tangan ----------
+// Bimo: map cokelat besar, kertas menyembul, label kosong (tanpa teks).
+HOOK.mapBimo = (p, x, y, s, o = {}) => withT(p, x, y, -6 * s, 1, 1, () => {
+  const cx = x + s * 62, cy = y - 78;
+  p.poly(rrect(cx - 66, cy - 108, cx + 66, cy + 30, 8), "#fff8ea", 9); // kertas
+  const q = rrect(cx - 82, cy - 88, cx + 82, cy + 112, 10);
+  p.gradFill(q, "#b07a42", "#7a4f26", DEF_LIGHT); p.poly(q, null, 12);
+  p.stroke([[cx - 82, cy - 34], [cx + 82, cy - 34]], 8, "rgba(70,42,18,.7)"); // lipatan tutup
+  p.poly(rrect(cx - 44, cy + 6, cx + 44, cy + 52, 6), "#f4e6c8", 7); // label kosong
+  p.stroke([[cx - 30, cy + 22], [cx + 30, cy + 22]], 5, "rgba(122,84,44,.65)");
+  p.stroke([[cx - 30, cy + 38], [cx + 14, cy + 38]], 5, "rgba(122,84,44,.65)");
+});
+
+// ---------- ekspresi + benda Episode 1 (storyboard) ----------
+FACE.galihKaget = { eye: ["shock", "shock"], brow: [-9, -9], mouth: "o" };
+FACE.galihCuriga = { eye: ["lid", "lid"], brow: [2, -2], mouth: "dash" };
+FACE.galihSedih = { eye: ["lid", "lid"], brow: [-7, 2], mouth: "frown" };
+FACE.ibuTenang = { eye: ["dot", "dot"], brow: [-5, -5], mouth: "smile" };
+FACE.dimasPanik = { eye: ["shock", "shock"], brow: [6, -6], mouth: "wave" };
+FACE.sariMalu = { eye: ["lid", "lid"], brow: [-6, 1], mouth: "dash" };
+FACE.niaBersalah = { eye: ["lid", "lid"], brow: [-8, 1], mouth: "frown" };
+for (const n of ["galihKaget","galihCuriga","galihSedih","ibuTenang","dimasPanik","sariMalu","niaBersalah"]) FACE[n + "_"] = { ...FACE[n], mouth: "-" };
+// Sertifikat asli di tangan: kertas besar, cap biru, garis teks, pita merah.
+HOOK.sertifikat = (p, x, y, s) => withT(p, x, y, -5 * s, 1, 1, () => {
+  const cx = x + s * 58, cy = y - 92;
+  const q = rrect(cx - 78, cy - 104, cx + 78, cy + 104, 8);
+  p.gradFill(q, "#fff8e2", "#e8d9b0", DEF_LIGHT); p.poly(q, null, 11);
+  txt(p, "SERTIFIKAT", cx, cy - 66, 23, "#315f9f", 0, 0);
+  for (let i = 0; i < 4; i++) p.stroke([[cx - 56, cy - 30 + i * 24], [cx + (i === 3 ? 18 : 56), cy - 30 + i * 24]], 6, "rgba(90,80,60,.55)");
+  p.ell(cx + 34, cy + 68, 27, 27, "rgba(49,95,159,.85)", 6);
+  p.poly([[cx - 58, cy + 48], [cx - 34, cy + 48], [cx - 40, cy + 92], [cx - 52, cy + 92]], "#c9342c", 6);
+});
+// Amplop DP cokelat muda, uang menyembul.
+HOOK.amplopDP = (p, x, y, s) => withT(p, x, y, 6 * s, 1, 1, () => {
+  const cx = x + s * 54, cy = y - 66;
+  p.poly(rrect(cx - 58, cy - 96, cx + 58, cy - 18, 6), "#bfe3c8", 9);
+  p.ell(cx, cy - 58, 20, 20, "#7fb894", 6);
+  const q = rrect(cx - 84, cy - 44, cx + 84, cy + 76, 8);
+  p.gradFill(q, "#e8c98a", "#c49a54", DEF_LIGHT); p.poly(q, null, 11);
+  p.poly([[cx - 84, cy - 44], [cx + 84, cy - 44], [cx, cy + 26]], "#d9b26a", 8);
+});
+// Bakul nasi: anyaman + nasi putih mengepul (uap digambar TX di story bila perlu).
+HOOK.bakulNasi = (p, x, y, s) => {
+  const cx = x + s * 30, cy = y - 30;
+  p.ell(cx, cy - 52, 92, 34, "#ffffff", 10);
+  p.ell(cx - 34, cy - 66, 40, 24, "#ffffff", 0); p.ell(cx + 30, cy - 70, 44, 26, "#fffaf0", 0);
+  const q = [[cx - 104, cy - 44], [cx + 104, cy - 44], [cx + 78, cy + 58], [cx - 78, cy + 58]];
+  p.gradFill(q, "#c9964a", "#8a5f26", DEF_LIGHT); p.poly(q, null, 11);
+  for (let i = -3; i <= 3; i++) p.stroke([[cx + i * 28, cy - 42], [cx + i * 22, cy + 56]], 6, "rgba(90,58,20,.55)");
+  p.stroke([[cx - 96, cy + 2], [cx + 96, cy + 2]], 7, "rgba(90,58,20,.6)");
+};
+// Piring di tangan Ibu.
+HOOK.piringTangan = (p, x, y, s) => {
+  const cx = x + s * 66, cy = y - 16;
+  p.ell(cx, cy, 96, 30, "#fff6e6", 10);
+  p.ell(cx, cy - 3, 66, 19, "#f2e2c2", 6);
+  p.ell(cx, cy - 5, 40, 11, "#e8c98a", 0);
+};

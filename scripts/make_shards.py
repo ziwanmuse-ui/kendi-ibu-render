@@ -22,5 +22,5 @@ def shards(total: int, count: int) -> list[dict]:
 
 
 if __name__ == "__main__":
-    total, count = int(sys.argv[1]), int(sys.argv[2])
+    total, count = 3298, 25  # Episode 1 Rumah Terakhir Ibu; workflow lama memanggil 1304 25
     print(json.dumps({"include": shards(total, count)}))

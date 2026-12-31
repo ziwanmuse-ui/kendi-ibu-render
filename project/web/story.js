@@ -1,182 +1,244 @@
-// story.js "Telepon Jam Sebelas Malam" — 18 shot, 43,42 dtk, voice kerja mulai detik 0, tidak diubah.
-// Pola Fiksi haru, label "Cerita fiksi". Anak 38, Ibu 70. Berhenti di storyboard untuk penilaian Tuan.
-import { clamp, lerp, ramp, sin, abs, q, E, pop, dip, ring, cam, K, m, Bk, TX, balon, potret, film } from './director.js';
-import { DALAM, DALAM_KILAP, MALAM as MALAM_LUAR, lampuMuka } from './lighting.js';
+// story.js — "Rumah Terakhir Ibu" Episode 1: Sudah Terjual (storyboard, berhenti untuk penilaian Tuan).
+// Voice terkunci 109,924375 dtk = 3.298 frame @30fps, mulai detik 0, tidak diubah. 39 shot.
+// Pola Fiksi twist berlapis, label "Cerita fiksi". Cast enam tokoh lolos Tuan, tidak diubah.
+import { clamp, lerp, ramp, sin, abs, q, E, pop, dip, ring, cam, K, m, Bk, TX, potret, film, JL } from './director.js';
+import { PAGI, SIANG, SEPI, SORE, DALAM, DALAM_KILAP, lampuMuka } from './lighting.js';
 
-export const TOTAL = 1304;
+export const TOTAL = 3298;
 const ST = [
-  ['S01', 0], ['S02', 60], ['S03', 123], ['S04', 207], ['S05', 309], ['S06', 369],
-  ['S07', 435], ['S08', 522], ['S09', 615], ['S10', 678], ['S11', 750], ['S12', 852],
-  ['S13', 909], ['S14', 975], ['S15', 1026], ['S16', 1104], ['S17', 1173], ['S18', 1230],
+  ['S01',0],['S02',78],['S03',159],['S04',261],['S05',342],['S06',462],['S07',579],['S08',636],
+  ['S09',717],['S10',810],['S11',873],['S12',978],['S13',1089],['S14',1155],['S15',1278],['S16',1356],
+  ['S17',1467],['S18',1605],['S19',1668],['S20',1722],['S21',1833],['S22',1881],['S23',1968],['S24',2058],
+  ['S25',2142],['S26',2250],['S27',2367],['S28',2451],['S29',2520],['S30',2574],['S31',2664],['S32',2718],
+  ['S33',2796],['S34',2910],['S35',2988],['S36',3051],['S37',3114],['S38',3204],['S39',3267],
 ];
-const TR = { S03: ['Z'], S05: ['W', 0, -1], S07: ['Z'], S11: ['Z'], S14: ['W', 1, 0], S16: ['W', -1, 0] };
+const TR = { S02:['Z'], S04:['Z'], S07:['W',1,0], S10:['Z'], S13:['W',-1,0], S16:['W',1,0], S18:['Z'],
+  S20:['W',1,0], S22:['Z'], S25:['W',-1,0], S28:['Z'], S30:['W',-1,0], S33:['Z'], S36:['W',1,0] };
 
-const ANAK = { cloth: '#c47a2e', pant: '#5c4632', skin: '#c98a5e', hat: 'none', h1: 'h1RambutUbanA', hb: 'rambutB', rb: 'A', bx: 'bxKemejaA', f0: 'f0Lelah38', stache: '#4a3428', shoe: '#4a2e22', seed: 31, L: 'down', R: 'down' }; // Pilihan A
-const IBU = { cloth: '#a86a8a', pant: '#6e4a5e', skin: '#d8a078', hat: 'hijab', scarf: '#cbb8d8', bx: 'bxDasterBungaA', mid: 'midJarikA', f0: 'f0Keriput', shoe: '#6e4a3a', seed: 34, lean: 4, L: 'down', R: 'down' }; // Pilihan A
+// cast tetap (sama persis tahap cast lolos Tuan)
+const GALIH = { cloth:'#d9a441', pant:'#3f4c63', skin:'#d99a6c', hat:'none', h1:'rambut', hb:'rambutB', rb:'A', bx:'kemejaGalih', f0:'wajahGalih', shoe:'#33302e', seed:71, expr:'galihTenang', L:'down', R:'down' };
+const IBU = { cloth:'#7d3f5e', pant:'#6b4a35', skin:'#e2a878', hat:'hijab', scarf:'#b79acb', bx:'dasterIbu', mid:'jarikIbu', f0:'wajahIbu', specs:1, shoe:'#5e4632', seed:72, expr:'ibuTegas', L:'carry', R:'carry' };
+const DIMAS = { cloth:'#24406e', pant:'#4a4038', skin:'#c98a5e', hat:'none', h1:'rambutDimas', hb:'rambutDimasBelakang', rb:'C', bx:'poloDimas', f0:'wajahDimas', stache:'#3d3436', belly:108, shoe:'#4a3423', seed:73, expr:'dimasDefensif', L:'dimasCross', R:'dimasCross' };
+const SARI = { cloth:'#2e7d5b', pant:'#5c4a3a', skin:'#e8b488', hat:'bun', hair:'#3a2a22', bx:'blusSari', mid:'rokSari', f0:'wajahSari', shoe:'#2e2a2c', seed:74, expr:'sariTerkontrol', L:'hip', R:'down' };
+const NIA = { cloth:'#efe3cc', pant:'#8a6f7d', skin:'#d8a078', hat:'none', h0:'rambutNiaBelakang', h1:'rambutNiaDepan', hb:'rambutNiaBelakang', bx:'cardiganNia', mid:'rokNia', f0:'wajahNia', shoe:'#7a5a48', seed:75, expr:'niaCemas', headTilt:3, L:'carry', R:'carry' };
+const BIMO = { cloth:'#c9ced6', pant:'#343842', skin:'#d99a6c', hat:'none', h1:'rambutBimo', hb:'rambutB', rb:'B', bx:'kemejaBimo', f0:'wajahBimo', hr:'mapBimo', shoe:'#1f1d22', seed:76, expr:'bimoRamah', L:'open', R:'hold' };
+const g_=(o,p)=>m({...GALIH,...o},p,1.0), i_=(o,p)=>m({...IBU,...o},p,0.94), d_=(o,p)=>m({...DIMAS,...o},p,1.03),
+      s_=(o,p)=>m({...SARI,...o},p,0.97), n_=(o,p)=>m({...NIA,...o},p,0.95), b_=(o,p)=>m({...BIMO,...o},p,1.01);
+const bicara=(s,a,b)=>({open:q(s>a&&s<b?0.14+0.5*abs(sin(s*11)*sin(s*4.3+1)):0,3)});
 
-const KAMAR = { kasur: { p: [-0.8, 0, -0.85] }, mejaSamping: { p: [0.52, 0, -0.4] }, sofa: { p: [1.85, 0, -1.9] } };
-const HP_MEJA = { hpIbu: { p: [0.6, 0.545, -0.32], r: [-0.35, -0.15, 0], s: 0.62 } };
-const RUMAH_IBU2 = { dapur: { p: [-1.55, 0, -2.14] }, kulkas: { p: [2.2, 0, -2.0] }, mejaMakan: { p: [0.9, 0, 0.7] } };
-const RUMAH_IBU = { mejaMakan: { p: [0, 0, 0.25] }, kursiK0: { p: [-0.55, 0, -0.35] }, kursiK1: { p: [0.55, 0, -0.35] }, dapur: { p: [-1.55, 0, -2.14] }, kulkas: { p: [2.2, 0, -2.0] } };
+// set
+const LUAR = { plangTerjual:{p:[-2.02,0,-4.4],r:[0,0.62,0]}, pagarIbu:{p:[-2.78,0,0]},
+  gerbangIbu:{p:[-2.78,0,-3.95],r:[0,0.85,0]}, terasIbu:{p:[-3.2,0,-0.8]} };
+const X=60;
+const DALAM_SET = (meja='mejaEnam', ekstra={}) => ({ [meja]:{p:[X,0,-0.1]}, sofa:{p:[X+1.25,0,-1.85]},
+  kursiK0:{p:[X-1.05,0,-0.95]}, kursiK1:{p:[X+0.95,0,-0.95]}, kursiK2:{p:[X-1.0,0,0.8]}, kursiK3:{p:[X+1.0,0,0.8]},
+  fotoKeluarga:{p:[X+0.85,2.02,-2.47]}, ...ekstra });
+const DAPUR_SET = { dapurIbu:{p:[X-1.15,0,-2.12]}, kendiIbu:{p:[X-0.4,0,-1.0]}, kalenderDapur:{p:[X-1.45,1.9,-2.48]} };
+const AMPLOP = { amplop50:{p:[X-0.8,0.79,-0.32],r:[0,0.25,0]}, amplop25:{p:[X,0.79,-0.36],r:[0,-0.15,0]},
+  amplop10:{p:[X+0.8,0.79,-0.32],r:[0,0.4,0]} };
 
-const MALAM = { ...MALAM_LUAR, sunI: 0.5, hemi: 0.7, kx: 1.3, ex: 0.72, sat: 0.98, fogD: 0.004,
-  titik: [{ c: '#ffcf98', i: 16, p: [0.5, 1.15, -0.45], d: 6 }, lampuMuka(-0.32, -0.15, 0, 10)] };
-const MALAM_KILAP = { ...MALAM, mutu: { licin: 0.5, pendar: 1.1, sinar: 0.35, env: 0.9, lantai: [0] } };
-const PAGI_IBU = { ...DALAM_KILAP, sun: '#ffe9c4', ex: 0.68, sat: 1.08 };
-const SIANG_IBU = { ...DALAM, ex: 0.72, sat: 1.05 };
-const SORE_IBU = { ...DALAM, sun: '#ffb070', sunI: 4.4, ex: 0.72, sat: 1.08 };
-
-const anakDuduk = (o = {}) => m({ ...ANAK, sit: 1, ...o }, [-0.32, -0.06, -0.15]);
-const ibuDuduk = (o = {}) => m({ ...IBU, sit: 1, ...o }, [0.55, -0.085, -0.05], 0.94);
+const PAGI2 = {...PAGI, kx:0.72}, SORE2 = {...SORE, kx:1.0};
+const DALAM2 = {...DALAM, titik:[lampuMuka(X,0,0,6)]};
+const KILAP = {...DALAM_KILAP, titik:[lampuMuka(X,0,0,6)]};
+// helper shot: kamera a->b selama t0..t1
+const H=(s,t0,t1,ca,cb,act,world,light=PAGI2,foc=[0,1,-3],ap=0.0012,hand=0.7,shake=0)=>({
+  cam:K(s,[[t0,ca],[t1,cb,'lin']]), foc, ap, hand, shake, light, sh:[foc[0],0,foc[2]], world:{p:world}, act });
 
 const N = {
-  // S01 hook: HP menyala "IBU 23.00" di meja samping, anak duduk tepi kasur membeku. Label Cerita fiksi.
-  S01: (f, l, s) => ({
-    cam: K(s, [[-0.4, cam([0.32, 1.18, 2.55], [0.05, 0.88, -0.4], 48, 1)], [2.0, cam([0.3, 1.12, 2.35], [0.06, 0.86, -0.4], 48, 0), 'lin']]),
-    foc: [0.65, 0.75, -0.35], ap: 0.0016, sh: [0.2, 0, -0.5], light: MALAM_KILAP, hand: 0.5,
-    world: { p: { ...KAMAR, ...HP_MEJA }, malam: 1 },
-    act: [anakDuduk({ expr: 'anakTakut_', facing: q(0.65), look: q(0.9), nd: q(7), cr: q(-8 * dip(s, 0.35, 8)), headTilt: q(2.5 * ring(s, 0.4, 2.2, 5)), lean: q(2 * E(s, 0.3, 1.2)) }),
-      ...TX('Cerita fiksi', [-0.18, 1.92, -0.9], 0.21, '#ffffff', s - 0.05, 2.4),
-      ...TX('KRRING!', [0.42, 1.32, -0.35], 0.19, '#ffd23a', s - 0.3, 1.4)],
-  }),
-  // S02 muka anak takut menatap HP, tangan berhenti di udara
-  S02: (f, l, s) => ({
-    cam: K(s, [[2.0, cam([-0.15, 1.25, 1.7], [-0.28, 1.02, -0.3], 46, -1)], [4.1, cam([-0.05, 1.2, 1.45], [-0.25, 1.0, -0.3], 46, 0), 'lin']]),
-    foc: [-0.3, 1.05, -0.15], ap: 0.0018, sh: [-0.2, 0, -0.4], light: MALAM, hand: 0.7,
-    world: { p: { ...KAMAR, ...HP_MEJA }, malam: 1 },
-    act: [anakDuduk({ expr: 'anakTakut_', R: 'down', R2: 'pegangHP', rk: q(0.85 * E(s, 2.3, 3.1) - 0.18 * E(s, 3.5, 4.0), 3), facing: q(0.55), look: q(0.95), nd: q(9), headTilt: q(3 + 1.6 * sin(s * 9)), lean: q(3 * E(s, 2.3, 3.4)) })],
-  }),
-  // S03 dulu: ibu menelepon ceria di dapur siang, HP di telinga
-  S03: (f, l, s) => ({
-    cam: K(s, [[4.1, cam([0.35, 1.35, 2.6], [-0.5, 1.05, -1.2], 48, 1)], [6.9, cam([0.15, 1.3, 2.25], [-0.55, 1.05, -1.2], 48, 0), 'lin']]),
-    foc: [-0.6, 1.1, -1.1], ap: 0.0013, sh: [-0.4, 0, -0.8], light: PAGI_IBU,
-    world: { p: RUMAH_IBU2 },
-    act: [m({ ...IBU, expr: 'ibuCeria', R: 'angkatHP', hr: 'hpKecil', L: 'hip', facing: q(0.25), look: q(0.4), py: q(5 * sin(s * 3.2)), headTilt: q(3 * sin(s * 3.2 + 0.7)), cr: q(3 * sin(s * 6.4)) }, [-0.65, 0, -1.15], 0.94)],
-  }),
-  // S04 ibu dan anak di meja makan dulu: sudah makan belum, jangan pulang terlalu malam
-  S04: (f, l, s) => ({
-    cam: K(s, [[6.9, cam([0, 1.42, 3.5], [0, 1.0, -0.3], 50, -1)], [10.3, cam([0.25, 1.38, 3.15], [0.1, 1.0, -0.3], 50, 0), 'lin']]),
-    foc: [0, 1.05, -0.1], ap: 0.0012, sh: [0, 0, -0.5], light: SIANG_IBU,
-    world: { p: { ...RUMAH_IBU, mangkukSayur: { p: [-0.55, 0.775, 0.35] } } },
-    act: [m({ ...ANAK, expr: 'ramah_', sit: 1, R: 'hold', hr: 'sendok', facing: q(0.6), look: q(0.85), nd: q(6 + 2.5 * sin(s * 4.5 + 1.2)), py: q(3 * sin(s * 4.5)) }, [-0.55, -0.085, -0.05]),
-      ibuDuduk({ expr: 'ibuCeria', R: 'down', R2: 'point', rk: q(clamp(pop(s, 7.15, 0.22)), 3), facing: q(-0.6), look: q(-0.85), headTilt: q(2.5 * sin(s * 4.5)) }),
-      ...balon('SUDAH MAKAN\nBELUM?', [0.62, 2.05, -0.2], 0.42, s - 7.1, { n: 1 + Math.floor((s - 7.1) / 0.2), f: -0.7 })],
-  }),
-  // S05 sekarang malam: HP berdering lagi, tangan anak melayang belum berani mengangkat
-  S05: (f, l, s) => ({
-    cam: K(s, [[10.3, cam([0.3, 1.2, 2.5], [0.04, 0.88, -0.4], 48, 1)], [12.3, cam([0.28, 1.14, 2.3], [0.05, 0.86, -0.4], 48, 0), 'lin']]),
-    foc: [0.6, 0.78, -0.35], ap: 0.0016, sh: [0.2, 0, -0.5], light: MALAM, hand: 0.8,
-    world: { p: { ...KAMAR, ...HP_MEJA }, malam: 1 },
-    act: [anakDuduk({ expr: 'anakTakut_', R: 'down', R2: 'pegangHP', rk: q(0.9 * E(s, 10.7, 11.4) - 0.35 * E(s, 11.7, 12.2), 3), facing: q(0.7), look: q(1), nd: q(10), lean: q(2 + 3 * E(s, 10.7, 11.6)) }),
-      ...TX('KRRING!', [0.42, 1.3, -0.35], 0.19, '#ffd23a', s - 10.6, 1.4)],
-  }),
-  // S06 close: menahan napas sebelum mengangkat
-  S06: (f, l, s) => ({
-    cam: K(s, [[12.3, cam([-0.55, 1.3, 1.35], [-0.3, 1.08, -0.3], 44, -2)], [14.5, cam([-0.48, 1.27, 1.18], [-0.3, 1.06, -0.3], 44, 0), 'lin']]),
-    foc: [-0.32, 1.1, -0.15], ap: 0.002, sh: [-0.2, 0, -0.4], light: MALAM, hand: 0.35,
-    world: { p: { ...KAMAR, ...HP_MEJA }, malam: 1 },
-    act: [anakDuduk({ expr: 'anakTakut_', R: 'pegangHP', hr: 'hpKecil', facing: q(0.35), look: q(0.7), nd: q(8), na: 1, cr: q(1.2 * sin(s * 13)), headTilt: q(1.5 * sin(s * 13 + 1)), blink: s > 13.9 ? 0 : undefined })],
-  }),
-  // S07 tangan ibu gemetar menuang teh, sedikit tumpah di meja
-  S07: (f, l, s) => { const g = q(3.2 * sin(s * 17)); return {
-    cam: K(s, [[14.5, cam([0.45, 1.28, 1.85], [0.0, 0.95, -0.55], 48, 1)], [17.4, cam([0.36, 1.22, 1.65], [0.0, 0.92, -0.55], 48, 0), 'lin']]),
-    foc: [0.15, 0.95, -0.45], ap: 0.0015, sh: [0, 0, -0.6], light: SORE_IBU,
-    world: { p: { ...RUMAH_IBU, gelasTeh: { p: [0.28, 0.775, 0.32] } } },
-    act: [m({ ...IBU, expr: 'ibuLembut_', R: 'tuangTeh', hr: 'tekoKecil', py: g, L: 'hold', facing: q(0.3), look: q(0.55), nd: q(11 + 1.5 * sin(s * 17)), lean: q(3), headTilt: q(2 * sin(s * 8.5)) }, [-0.25, 0, -0.55], 0.94)],
-  }; },
-  // S08 ibu naik tangga pegangan dengan dua tangan, pelan
-  S08: (f, l, s) => { const u = ramp(s, 17.4, 20.7) - 0.06 * E(s, 18.9, 19.3) + 0.06 * E(s, 19.7, 20.4); return {
-    cam: K(s, [[17.4, cam([0.15, 1.2, 2.7], [1.05, 1.0, -0.95], 50, -1)], [20.7, cam([0.3, 1.4, 2.45], [1.1, 1.18, -1.0], 50, 0), 'lin']]),
-    foc: [1.35, 1.05, -1.0], ap: 0.0012, sh: [0.8, 0, -0.8], light: SIANG_IBU,
-    world: { p: { ...RUMAH_IBU2, tangga: { p: [1.3, 0, -1.05] } } },
-    act: [m({ ...IBU, expr: 'ibuLembut_', L: 'pegangan', R: 'pegangan', facing: q(0.15), look: q(0.3), nd: q(12), lean: q(6), cr: q(6 + 4 * abs(sin(s * 4.2))), headTilt: q(2 * sin(s * 4.2)) },
-      [1.3, 0.18 + 0.34 * u, -0.42 - 0.5 * u], 0.94)],
-  }; },
-  // S09 kemarin ibu lupa: menelepon lagi sambil menatap kalender/jam
-  S09: (f, l, s) => ({
-    cam: K(s, [[20.5, cam([-0.9, 1.4, 2.4], [-0.35, 1.1, -1.0], 48, 1)], [22.6, cam([-0.75, 1.36, 2.15], [-0.35, 1.08, -1.0], 48, 0), 'lin']]),
-    foc: [-0.4, 1.12, -0.9], ap: 0.0013, sh: [-0.3, 0, -0.7], light: SIANG_IBU,
-    world: { p: { ...RUMAH_IBU2, jam23: { p: [0.35, 2.15, -2.44] } } },
-    act: [m({ ...IBU, expr: 'ibuBingung_', R: 'angkatHP', hr: 'hpKecil', facing: q(0.55), look: q(0.85), nd: q(4), headTilt: q(-5 + 4 * ring(s, 21.3, 1.6, 3.5)) }, [-0.45, 0, -0.95], 0.94)],
-  }),
-  // S10 layar HP anak: IBU 2x hari ini
-  S10: (f, l, s) => ({
-    cam: K(s, [[22.6, cam([0.3, 1.2, 2.45], [0.04, 0.88, -0.4], 48, -1)], [25.0, cam([0.28, 1.14, 2.25], [0.05, 0.86, -0.4], 48, 0), 'lin']]),
-    foc: [0.62, 0.8, -0.35], ap: 0.0016, sh: [0.2, 0, -0.5], light: { ...MALAM, sunI: 0.5, hemi: 0.8 },
-    world: { p: { ...KAMAR, hpDua: { p: [0.6, 0.545, -0.32], r: [-0.35, -0.15, 0], s: 0.62 } }, malam: 0.6 },
-    act: [anakDuduk({ expr: 'anakSedih_', facing: q(0.65), look: q(0.95), nd: q(7 + 5 * E(s, 23.2, 24.4)), cr: q(-5 * dip(s, 23.2, 6)), lean: q(3 * E(s, 23.2, 24.6)) })],
-  }),
-  // S11 malam ini masuk lagi jam sebelas: HP menyala, kamera naik ke jam dinding 23.00
-  S11: (f, l, s) => { const u = E(s, 26.6, 27.6); return {
-    cam: K(s, [[25.0, cam([0.8, 1.05, 1.7], [0.5, 0.8, -0.4], 46, 1)], [26.6, cam([0.72, 1.15, 1.9], [0.45, 1.0, -0.6], 46, 0), 'halus'], [28.4, cam([0.55, 1.55, 2.2], [0.35, 1.95, -2.2], 46, 0), 'lin']]),
-    foc: [lerp(0.65, 0.35, u), lerp(0.8, 2.05, u), lerp(-0.35, -2.3, u)], ap: 0.0015, bl: 1, sh: [0.2, 0, -0.6], light: MALAM_KILAP, hand: 0.6,
-    world: { p: { ...KAMAR, ...HP_MEJA, jam23: { p: [0.35, 2.12, -2.44] } }, malam: 1 },
-    act: [anakDuduk({ expr: 'anakTakut_', R: 'pegangHP', facing: q(0.65), look: q(0.95), nd: q(9), cr: q(-8 * dip(s, 25.3, 8)) }),
-      ...TX('KRRING!', [0.42, 1.3, -0.35], 0.19, '#ffd23a', s - 25.3, 1.2)],
-  }; },
-  // S12 ibu cuma mau bilang: ibu tersenyum pegang HP di dapurnya
-  S12: (f, l, s) => ({
-    cam: K(s, [[28.4, cam([0.3, 1.35, 2.5], [-0.45, 1.05, -1.1], 48, -1)], [30.3, cam([0.15, 1.3, 2.2], [-0.5, 1.05, -1.1], 48, 0), 'lin']]),
-    foc: [-0.55, 1.1, -1.05], ap: 0.0013, sh: [-0.4, 0, -0.8], light: { ...SORE_IBU, titik: [{ c: '#ffcf98', i: 12, p: [0, 2.3, -0.4], d: 8 }] },
-    world: { p: { ...RUMAH_IBU2, panciSayur: { p: [-0.93, 0.95, -2.14] } }, malam: 0.7 },
-    act: [m({ ...IBU, expr: 'ibuCeria', R: 'angkatHP', hr: 'hpKecil', L: 'hip', facing: q(0.2), look: q(0.35), py: q(4 * sin(s * 3)), headTilt: q(3 * sin(s * 3 + 0.8)), cr: q(2.5 * sin(s * 6)) }, [-0.6, 0, -1.1], 0.94)],
-  }),
-  // S13 besok masak sayur asem: panci di kompor, ibu menunjuk bangga
-  S13: (f, l, s) => ({
-    cam: K(s, [[30.3, cam([-0.15, 1.3, 2.1], [-0.75, 1.05, -1.9], 48, 1)], [32.5, cam([-0.22, 1.26, 1.9], [-0.78, 1.02, -1.9], 48, 0), 'lin']]),
-    foc: [-1.0, 1.05, -2.05], ap: 0.0015, sh: [-0.7, 0, -1.2], light: { ...SORE_IBU, titik: [{ c: '#ffcf98', i: 12, p: [0, 2.3, -0.4], d: 8 }] },
-    world: { p: { ...RUMAH_IBU, panciSayur: { p: [-0.93, 0.95, -2.14] } }, malam: 0.7 },
-    act: [m({ ...IBU, expr: 'ibuCeria', R: 'down', R2: 'point', rk: q(clamp(pop(s, 30.7, 0.22)), 3), facing: q(-0.55), look: q(-0.85), nd: q(5), py: q(3 * sin(s * 3.4)) }, [-0.28, 0, -1.45], 0.94),
-      ...TX('~ ~ ~', [-0.95 + 0.04 * sin(s * 2.6), 1.5 + 0.05 * sin(s * 3.1), -2.1], 0.34, '#ffffff', s - 30.6, 1.4)],
-  }),
-  // S14 anak tertawa lega
-  S14: (f, l, s) => ({
-    cam: K(s, [[32.5, cam([-0.1, 1.28, 1.8], [-0.28, 1.04, -0.3], 46, 1)], [34.2, cam([0, 1.24, 1.6], [-0.26, 1.02, -0.3], 46, 0), 'lin']]),
-    foc: [-0.3, 1.06, -0.15], ap: 0.0016, sh: [-0.2, 0, -0.4], light: MALAM,
-    world: { p: { ...KAMAR, ...HP_MEJA }, malam: 1 },
-    act: [anakDuduk({ expr: 'anakLega_', R: 'angkatHP', hr: 'hpKecil', facing: q(0.3), look: q(0.55), headTilt: q(-6 + 4 * sin(s * 7)), cr: q(8 * dip(s, 33.0, 7) + 3 * sin(s * 10) * E(s, 32.9, 33.3) * (1 - E(s, 33.9, 34.2))), py: q(4 * sin(s * 10) * E(s, 32.9, 33.3)) })],
-  }),
-  // S15 telepon ditutup, layar mati, anak menangis
-  S15: (f, l, s) => ({
-    cam: K(s, [[34.2, cam([0.35, 1.25, 2.5], [0.12, 0.95, -0.4], 48, -1)], [36.8, cam([0.3, 1.2, 2.3], [0.12, 0.92, -0.4], 48, 0), 'lin']]),
-    foc: [0.1, 0.95, -0.3], ap: 0.0016, sh: [0, 0, -0.5], light: MALAM, hand: 0.45,
-    world: { p: { ...KAMAR, hpMati: { p: [0.6, 0.545, -0.32], r: [-0.35, -0.15, 0], s: 0.62 } }, malam: 1 },
-    act: [anakDuduk({ expr: 'anakNangis_', L: 'down', L2: 'tutupMuka', lk: q(E(s, 34.3, 35.0), 3), R: 'down', R2: 'tutupMuka', rk: q(E(s, 34.35, 35.05), 3), facing: q(0.2), look: q(0.4), nd: q(9 + 7 * E(s, 34.4, 35.4)), lean: q(2 + 4 * E(s, 34.5, 35.8)), cr: q(4 * sin(s * 5.5) * E(s, 35.2, 36.0)) })],
-  }),
-  // S16 bukan karena sayur asemnya: mangkuk di meja, anak menatap kosong
-  S16: (f, l, s) => ({
-    cam: K(s, [[36.8, cam([0.38, 1.22, 2.75], [0.1, 0.9, -0.3], 48, 1)], [39.1, cam([0.36, 1.18, 2.55], [0.11, 0.88, -0.3], 48, 0), 'lin']]),
-    foc: [0.55, 0.8, -0.3], ap: 0.0015, sh: [0.2, 0, -0.5], light: MALAM,
-    world: { p: { ...KAMAR, mejaMakan: { p: [0.85, 0, 0.55] }, mangkukSayur: { p: [0.7, 0.775, 0.45] }, hpMati: { p: [1.15, 0.775, 0.6], r: [-1.2, 0.3, 0], s: 0.5 } }, malam: 1 },
-    act: [anakDuduk({ expr: 'anakSedih_', facing: q(0.75), look: q(1), nd: q(11), cr: q(1.5 * sin(s * 2.2)) })],
-  }),
-  // S17 karena suatu hari: kamera mundur, kamar makin sunyi, HP gelap
-  S17: (f, l, s) => ({
-    cam: K(s, [[39.1, cam([0.3, 1.35, 2.6], [0, 1.0, -0.6], 48, 0)], [41.0, cam([0.35, 1.5, 3.3], [0, 1.02, -0.7], 48, 0), 'lin']]),
-    foc: [-0.1, 1.0, -0.4], ap: 0.0011, sh: [0, 0, -0.6], light: { ...MALAM, ex: 0.66 }, hand: 0.3,
-    world: { p: { ...KAMAR, hpMati: { p: [0.6, 0.545, -0.32], r: [-0.35, -0.15, 0], s: 0.62 } }, malam: 1 },
-    act: [anakDuduk({ expr: 'anakSedih_', facing: q(0.55), look: q(0.85), nd: q(10 + 2 * E(s, 39.6, 40.8)), lean: q(2 * E(s, 39.6, 40.9)) })],
-  }),
-  // S18 telepon itu tidak akan masuk lagi: hening, lalu di ujung HP menyala samar menyambung dering S01 (loop)
-  S18: (f, l, s) => { const nyala = s > 42.9; return {
-    cam: K(s, [[41.0, cam([0.3, 1.2, 2.6], [0.04, 0.88, -0.4], 48, 0)], [43.42, cam([0.28, 1.14, 2.4], [0.05, 0.86, -0.4], 48, 1), 'lin']]),
-    foc: [0.65, 0.78, -0.35], ap: 0.0016, sh: [0.2, 0, -0.5], light: MALAM_KILAP, hand: 0.3,
-    world: { p: { ...KAMAR, ...(nyala ? HP_MEJA : { hpMati: { p: [0.6, 0.545, -0.32], r: [-0.35, -0.15, 0], s: 0.62 } }) }, malam: 1 },
-    act: [anakDuduk({ expr: 'anakSedih_', facing: q(0.65), look: q(0.95), nd: q(10), na: 1, blink: s > 42.2 ? 0 : undefined })],
-  }; },
+  // S01 hook: punggung Galih + plang terbaca + judul/label
+  S01:(f,l,s)=>H(s,0,2.6,cam([1.05,1.42,2.7],[-0.95,1.32,-4.3],50,1),cam([0.9,1.38,2.15],[-1.05,1.3,-4.3],50,0),
+    [m(Bk({...GALIH,...JL(s,0.85,1-E(s,1.5,2.3))}),[0.3,0,-0.55-0.8*E(s,0,2.3)],1.0)],
+    {...LUAR,judulPart:{p:[-0.85,2.8,-5.2],r:[0,0.28,0]},labelFiksi:{p:[-1.62,2.3,-4.6],r:[0,0.2,0]}},
+    PAGI2,[-1.4,1.4,-4.3],0.0013,0.6),
+  // S02 Galih + sertifikat
+  S02:(f,l,s)=>H(s,2.6,5.3,cam([0.75,1.3,0.9],[0.05,1.05,-2.3],46,-1),cam([0.55,1.26,0.35],[0.0,1.02,-2.3],46,0),
+    [g_({expr:'galihCuriga',R:'hold',hr:'sertifikat',facing:q(-0.25),look:q(-0.4),nd:q(4)},[0.05,0,-2.3])],
+    LUAR,PAGI2,[0.3,1.0,-2.3],0.0015),
+  // S03 POV pagar/plang
+  S03:(f,l,s)=>H(s,5.3,8.7,cam([0.85,1.35,0.2],[-1.9,1.3,-4.4],46,1),cam([0.35,1.32,-0.5],[-2.1,1.35,-4.4],46,0),
+    [m(Bk({...GALIH}),[0.85,0,-1.15],1.0)],LUAR,PAGI2,[-2.2,1.5,-4.4],0.0012),
+  // S04 crash zoom plang
+  S04:(f,l,s)=>H(s,8.7,11.4,cam([0.05,1.58,-0.2],[-2.0,1.58,-4.4],48,-2),cam([-0.35,1.56,-1.0],[-2.05,1.58,-4.42],48,1),
+    [],LUAR,PAGI2,[-2.3,1.6,-4.4],0.0016,0.9,q(0.012*Math.exp(-(s-8.8)*4))),
+  // S05 Galih berhenti
+  S05:(f,l,s)=>H(s,11.4,15.4,cam([1.15,1.15,0.6],[-0.4,0.95,-2.6],46,1),cam([1.05,0.85,0.35],[-0.35,0.7,-2.6],46,0),
+    [g_({expr:'galihKaget',facing:q(-0.75),look:q(-0.95),cr:q(-7*dip(s,11.6,7)),lean:q(-2)},[-0.15,0,-2.55])],
+    LUAR,PAGI2,[-0.3,1.0,-2.6],0.0013,0.45),
+  // S06 cat basah dekat + jeda
+  S06:(f,l,s)=>H(s,15.4,19.3,cam([0.75,1.52,0.55],[-1.55,1.32,-4.4],52,0),cam([0.5,1.47,0.05],[-1.62,1.27,-4.42],52,0),
+    [g_({expr:'galihCuriga',R:'reach',facing:q(-0.8),look:q(-1),nd:q(6)},[-0.2,0,-2.85])],
+    LUAR,PAGI2,[-2.3,1.25,-4.4],0.0018,0.3),
+  // S07 ruang tamu lebar
+  S07:(f,l,s)=>H(s,19.3,21.2,cam([X+0.5,1.5,3.9],[X,1.0,-0.8],50,0),cam([X+0.35,1.45,3.45],[X,1.0,-0.8],50,0),
+    [m(Bk({...GALIH}),[X+0.45,0,1.15],1.0),
+     d_({expr:'dimasDefensif'},[X-0.85,0,-1.05]),s_({},[X,0,-1.12]),n_({},[X+0.85,0,-1.05])],
+    DALAM_SET('mejaKosong'),DALAM2,[X,1.0,-0.8],0.001,0.6),
+  // S08 tiga saudara menunggu
+  S08:(f,l,s)=>H(s,21.2,23.9,cam([X-0.3,1.5,3.3],[X-0.1,1.05,-1.05],52,1),cam([X+0.3,1.5,3.3],[X+0.1,1.05,-1.05],52,-1),
+    [d_({expr:'dimasDefensif',facing:q(0.2),look:q(0.35)},[X-0.85,0,-1.05]),
+     s_({expr:'sariTerkontrol',facing:q(0.15),look:q(0.3)},[X,0,-1.12]),
+     n_({expr:'niaCemas',nd:q(7)},[X+0.85,0,-1.05])],
+    DALAM_SET('mejaKosong'),DALAM2,[X,1.05,-1.05],0.0013),
+  // S09 Dimas mengaku
+  S09:(f,l,s)=>H(s,23.9,27.0,cam([X-0.35,1.4,1.55],[X-0.8,1.05,-1.05],46,1),cam([X-0.5,1.36,1.1],[X-0.82,1.03,-1.05],46,0),
+    [d_({expr:'dimasDefensif',L:'hold',R:'hold',hl:'amplopDP',facing:q(0.3),look:q(0.5),sweat:1},[X-0.85,0,-1.05]),
+     s_({expr:'sariMalu',nd:q(6)},[X+0.15,0,-1.2])],
+    DALAM_SET('mejaKosong'),DALAM2,[X-0.85,1.05,-1.05],0.0015),
+  // S10 amplop 50 dekat
+  S10:(f,l,s)=>H(s,27.0,29.1,cam([X-0.35,1.7,1.25],[X-0.8,0.82,-0.4],48,0),cam([X-0.5,1.5,0.9],[X-0.8,0.8,-0.35],48,0),
+    [d_({expr:'dimasDefensif',R:'push',facing:q(0.2),nd:q(9)},[X-0.85,0,-1.05])],
+    DALAM_SET('mejaKosong',{amplop50:AMPLOP.amplop50}),DALAM2,[X-0.8,0.8,-0.32],0.0016,0.5),
+  // S11 Sari 25
+  S11:(f,l,s)=>H(s,29.1,32.6,cam([X+0.55,1.4,1.5],[X+0.05,1.05,-1.12],46,-1),cam([X+0.4,1.36,1.05],[X,1.03,-1.12],46,0),
+    [s_({expr:'sariMalu',R:'hold',hr:'amplopDP',nd:q(5),facing:q(-0.3),look:q(-0.5)},[X,0,-1.12]),
+     d_({expr:'dimasDefensif'},[X-0.95,0,-1.15])],
+    DALAM_SET('mejaKosong',{amplop50:AMPLOP.amplop50,amplop25:AMPLOP.amplop25}),DALAM2,[X,1.05,-1.12],0.0015),
+  // S12 Nia 10
+  S12:(f,l,s)=>H(s,32.6,36.3,cam([X+1.25,1.5,1.45],[X+0.85,1.0,-1.05],46,1),cam([X+1.1,1.42,1.0],[X+0.85,0.98,-1.05],46,0),
+    [n_({expr:'niaBersalah',L:'hold',R:'hold',hl:'amplopDP',nd:q(11),headTilt:q(5)},[X+0.85,0,-1.05]),
+     s_({expr:'sariMalu',nd:q(6)},[X-0.1,0,-1.2])],
+    DALAM_SET('mejaKosong',AMPLOP),DALAM2,[X+0.85,1.0,-1.05],0.0015),
+  // S13 tiga amplop
+  S13:(f,l,s)=>H(s,36.3,38.5,cam([X,3.05,2.7],[X,0.75,-0.4],55,0),cam([X,2.8,2.3],[X,0.75,-0.4],55,0),
+    [d_({expr:'dimasDefensif',nd:q(10)},[X-0.85,0,-1.05]),s_({expr:'sariMalu',nd:q(9)},[X,0,-1.12]),
+     n_({expr:'niaBersalah',nd:q(12)},[X+0.85,0,-1.05])],
+    DALAM_SET('mejaKosong',AMPLOP),KILAP,[X,0.8,-0.32],0.0014,0.5),
+  // S14 Galih dialog
+  S14:(f,l,s)=>H(s,38.5,42.6,cam([X+0.95,1.4,2.15],[X+0.45,1.08,0.55],46,-1),cam([X+0.8,1.36,1.8],[X+0.45,1.06,0.55],46,0),
+    [g_({expr:'galihTenang',R:'point',facing:q(-0.45),look:q(-0.7),...bicara(s,38.6,42.0)},[X+0.45,0,0.55]),
+     d_({expr:'dimasDefensif',nd:q(5)},[X-0.85,0,-1.15])],
+    DALAM_SET('mejaKosong',AMPLOP),DALAM2,[X+0.45,1.08,0.55],0.0016),
+  // S15 diam
+  S15:(f,l,s)=>H(s,42.6,45.2,cam([X,1.5,3.1],[X,1.02,-1.05],52,0),cam([X,1.5,3.0],[X,1.02,-1.05],52,0),
+    [d_({expr:'dimasDefensif',facing:q(-0.8),look:q(-1),nd:q(6)},[X-0.85,0,-1.05]),
+     s_({expr:'sariMalu',facing:q(0.8),look:q(1),nd:q(8)},[X,0,-1.12]),
+     n_({expr:'niaBersalah',nd:q(14)},[X+0.85,0,-1.05])],
+    DALAM_SET('mejaKosong',AMPLOP),DALAM2,[X,1.05,-1.05],0.0012,0.25),
+  // S16 kilas balik jarang pulang
+  S16:(f,l,s)=>{const z=-6.5+1.1*(s-45.2);return H(s,45.2,48.9,cam([0.9,1.35,0.5],[0,1.0,-4.5],48,1),cam([1.0,1.5,1.6],[0,1.0,-5.5],48,0),
+    [m(Bk({...GALIH,...JL(s,0.82)}),[0.1,0,z],1.0)],LUAR,{...SEPI,kx:0.8},[0,1.0,z],0.001,0.6);},
+  // S17 mata saudara
+  S17:(f,l,s)=>H(s,48.9,53.5,cam([X+0.25,1.5,3.0],[X-0.1,1.02,-0.95],52,1),cam([X+0.15,1.47,2.65],[X-0.1,1.02,-0.95],52,0),
+    [m(Bk({...GALIH}),[X+0.72,0,0.45],1.0),
+     d_({expr:'dimasDefensif',facing:q(0.35),look:q(0.55)},[X-0.85,0,-1.05]),
+     s_({expr:'sariTerkontrol',facing:q(0.3),look:q(0.5)},[X,0,-1.12]),
+     n_({expr:'niaCemas',facing:q(0.25),look:q(0.4)},[X+0.85,0,-1.05])],
+    DALAM_SET('mejaKosong',AMPLOP),DALAM2,[X,1.05,-1.0],0.0012),
+  // S18 Ibu tatap Galih
+  S18:(f,l,s)=>H(s,53.5,55.6,cam([X+0.15,1.4,1.15],[X-0.45,1.05,-1.15],46,-1),cam([X,1.37,0.85],[X-0.45,1.03,-1.15],46,0),
+    [i_({expr:'ibuTenang',L:'down',R:'down',facing:q(0.55),look:q(0.8)},[X-0.45,0,-1.15]),
+     d_({expr:'dimasDefensif',nd:q(6)},[X+0.75,0,-1.25])],
+    DALAM_SET('mejaKosong',AMPLOP),DALAM2,[X-0.45,1.05,-1.15],0.0015),
+  // S19 Galih balas tatapan
+  S19:(f,l,s)=>H(s,55.6,57.4,cam([X+0.95,1.38,2.0],[X+0.45,1.07,0.55],46,1),cam([X+0.82,1.35,1.7],[X+0.45,1.05,0.55],46,0),
+    [g_({expr:'galihSedih',facing:q(-0.55),look:q(-0.8),lean:q(2)},[X+0.45,0,0.55])],
+    DALAM_SET('mejaKosong',AMPLOP),DALAM2,[X+0.45,1.07,0.55],0.0016),
+  // S20 Ibu bawa nasi
+  S20:(f,l,s)=>{const x=X-1.15+0.55*E(s,57.4,61.1);return H(s,57.4,61.1,cam([X+0.45,1.42,1.5],[X-0.7,1.02,-1.05],48,-1),cam([X+0.3,1.4,1.2],[X-0.55,1.02,-1.05],48,0),
+    [i_({expr:'ibuTenang',L:'carry',R:'carry',hr:'bakulNasi',facing:q(0.35),look:q(0.5),...JL(s,0.72,0.55)},[x,0,-1.05]),
+     g_({expr:'galihSedih',facing:q(-0.5),look:q(-0.75)},[X+0.75,0,0.45]),
+] ,
+    DALAM_SET('mejaKosong',AMPLOP),DALAM2,[X-0.6,1.02,-1.05],0.0013);},
+  // S21 Ibu tidak menangis
+  S21:(f,l,s)=>H(s,61.1,62.7,cam([X-0.05,1.38,1.15],[X-0.55,1.08,-1.05],44,0),cam([X-0.15,1.36,0.9],[X-0.55,1.07,-1.05],44,0),
+    [i_({expr:'ibuTenang',L:'down',R:'down',facing:q(0.3),look:q(0.45),blink:s>61.9?0:undefined},[X-0.55,0,-1.05])],
+    DALAM_SET('mejaLima'),DALAM2,[X-0.55,1.08,-1.05],0.0018,0.35),
+  // S22 enam piring atas
+  S22:(f,l,s)=>H(s,62.7,65.6,cam([X,2.68,2.35],[X,0.72,-0.25],58,0),cam([X,2.55,2.05],[X,0.72,-0.25],58,0),
+    [i_({expr:'ibuTenang',R:'serve',facing:q(0.3),nd:q(10)},[X-0.75,0,-1.1]),
+     g_({expr:'galihCuriga',nd:q(10)},[X+0.85,0,0.55])],
+    DALAM_SET('mejaEnam'),KILAP,[X,0.8,-0.12],0.0013,0.5),
+  // S23 Galih berlima
+  S23:(f,l,s)=>H(s,65.6,68.6,cam([X+1.05,1.4,2.05],[X+0.55,1.05,0.5],46,-1),cam([X+0.9,1.36,1.7],[X+0.55,1.03,0.5],46,0),
+    [g_({expr:'galihTenang',R:'point',L:'open',facing:q(-0.5),look:q(-0.75),...bicara(s,65.7,68.0)},[X+0.55,0,0.5]),
+     i_({expr:'ibuTenang',L:'down',R:'down',facing:q(0.5),look:q(0.7)},[X-0.65,0,-1.1])],
+    DALAM_SET('mejaEnam'),DALAM2,[X+0.55,1.05,0.5],0.0015),
+  // S24 Ibu belum datang + kursi kosong + jeda
+  S24:(f,l,s)=>H(s,68.6,71.4,cam([X-0.05,1.4,1.35],[X-0.6,1.06,-1.1],46,1),cam([X+0.25,1.36,1.55],[X-0.1,0.95,-0.6],46,0),
+    [i_({expr:'ibuTenang',L:'down',R:'down',facing:q(0.45),look:q(0.65),...bicara(s,68.7,71.0)},[X-0.65,0,-1.1]),
+     g_({expr:'galihKaget',facing:q(-0.6),look:q(-0.85)},[X+0.8,0,0.45])],
+    DALAM_SET('mejaEnam'),DALAM2,[X-0.5,1.0,-0.9],0.0015,0.35),
+  // S25 kendi dapur
+  S25:(f,l,s)=>H(s,71.4,75.0,cam([X+0.55,1.45,1.15],[X-0.4,1.0,-1.0],46,-1),cam([X+0.3,1.35,0.75],[X-0.4,0.98,-1.0],46,0),
+    [i_({expr:'ibuTenang',L:'down',R:'down',facing:q(0.4),look:q(0.6)},[X-1.15,0,-0.95])],
+    DALAM_SET('mejaKosong',DAPUR_SET),KILAP,[X-0.4,1.0,-1.0],0.0016,0.5),
+  // S26 Nia mau pindah, Ibu tahan
+  S26:(f,l,s)=>H(s,75.0,78.9,cam([X+0.65,1.42,1.25],[X-0.25,1.0,-0.95],46,1),cam([X+0.45,1.38,0.95],[X-0.3,0.98,-0.95],46,0),
+    [n_({expr:'niaCemas',R:'reach',L:'down',facing:q(-0.7),look:q(-0.9),nd:q(8),cr:q(-5*dip(s,77.3,8))},[X+0.3,0,-0.85]),
+     i_({expr:'ibuTegas',R:'reach',L:'down',facing:q(0.65),look:q(0.85)},[X-1.05,0,-0.9])],
+    DALAM_SET('mejaKosong',DAPUR_SET),DALAM2,[X-0.35,1.0,-0.95],0.0015,0.7),
+  // S27 Ibu jangan dipindah
+  S27:(f,l,s)=>H(s,78.9,81.7,cam([X-0.45,1.4,1.05],[X-0.95,1.07,-0.9],44,-1),cam([X-0.55,1.37,0.8],[X-0.95,1.06,-0.9],44,0),
+    [i_({expr:'ibuTegas',R:'push',L:'down',facing:q(0.55),look:q(0.8),...bicara(s,79.0,81.5)},[X-1.0,0,-0.9]),
+     n_({expr:'niaBersalah',nd:q(12),lean:q(-3)},[X+0.35,0,-0.85])],
+    DALAM_SET('mejaKosong',DAPUR_SET),DALAM2,[X-0.95,1.07,-0.9],0.0017,0.4),
+  // S28 Galih buka tas
+  S28:(f,l,s)=>H(s,81.7,84.0,cam([X+1.0,1.45,2.0],[X+0.5,0.9,0.45],46,1),cam([X+0.85,1.3,1.65],[X+0.5,0.82,0.45],46,0),
+    [g_({expr:'galihCuriga',R:'hold',L:'hold',nd:q(13),lean:q(5)},[X+0.5,0,0.45])],
+    DALAM_SET('mejaEnam'),DALAM2,[X+0.5,0.9,0.45],0.0015),
+  // S29 sertifikat terangkat
+  S29:(f,l,s)=>H(s,84.0,85.8,cam([X+0.95,1.35,1.95],[X+0.45,1.05,0.4],46,-1),cam([X+0.8,1.42,1.6],[X+0.45,1.12,0.4],46,0),
+    [g_({expr:'galihCuriga',R:'hold',hr:'sertifikat',facing:q(-0.4),look:q(-0.6)},[X+0.45,0,0.4]),
+     d_({expr:'dimasPanik',facing:q(0.4),look:q(0.6)},[X-0.85,0,-1.1])],
+    DALAM_SET('mejaEnam'),KILAP,[X+0.55,1.1,0.4],0.0016,0.6),
+  // S30 kilas balik titip sertifikat
+  S30:(f,l,s)=>H(s,85.8,88.8,cam([0.35,1.35,0.15],[-1.15,1.05,-2.6],46,1),cam([0.1,1.32,-0.25],[-1.25,1.03,-2.6],46,0),
+    [i_({expr:'ibuTenang',R:'serve',L:'down',facing:q(0.65),look:q(0.85)},[-1.75,0,-2.6]),
+     g_({expr:'galihSedih',R:'hold',hr:'sertifikat',L:'hold',facing:q(-0.65),look:q(-0.85),nd:q(7)},[-0.75,0,-2.55])],
+    {pagarIbu:LUAR.pagarIbu,gerbangIbu:LUAR.gerbangIbu,terasIbu:LUAR.terasIbu},{...PAGI2,sat:0.92},[-1.25,1.05,-2.6],0.0015),
+  // S31 sebelum merantau
+  S31:(f,l,s)=>{const z=-2.4-1.0*(s-88.8);return H(s,88.8,90.6,cam([0.95,1.4,1.3],[-0.6,1.0,-3.6],48,-1),cam([1.05,1.55,2.0],[-0.6,1.0,-4.2],48,0),
+    [m(Bk({...GALIH,...JL(s,0.78)}),[0.15,0,z],1.0),i_({expr:'ibuTenang',L:'down',R:'down',facing:q(0.5),look:q(0.7)},[-2.05,0,-3.1])],
+    {pagarIbu:LUAR.pagarIbu,gerbangIbu:LUAR.gerbangIbu,terasIbu:LUAR.terasIbu},{...SEPI,kx:0.85},[-0.6,1.0,-3.6],0.001,0.6);},
+  // S32 Dimas dialog plang
+  S32:(f,l,s)=>H(s,90.6,93.2,cam([X-0.3,1.42,1.55],[X-0.85,1.07,-1.05],46,1),cam([X-0.45,1.38,1.2],[X-0.85,1.05,-1.05],46,0),
+    [d_({expr:'dimasPanik',R:'point',L:'open',facing:q(-0.55),look:q(-0.8),sweat:1,...bicara(s,90.7,92.6)},[X-0.85,0,-1.05]),
+     s_({expr:'sariMalu',facing:q(-0.5),look:q(-0.7)},[X+0.1,0,-1.15])],
+    DALAM_SET('mejaEnam',{sertifikatMeja:{p:[X+0.45,0.79,0.12],r:[0,-0.3,0]}}),DALAM2,[X-0.85,1.07,-1.05],0.0016,0.8),
+  // S33 piring keenam ditaruh
+  S33:(f,l,s)=>{const y=1.02-0.2*E(s,93.6,95.8);return H(s,93.2,97.0,cam([X+0.85,2.0,1.25],[X+0.45,0.8,-0.15],48,0),cam([X+0.7,1.8,0.95],[X+0.5,0.79,-0.18],48,0),
+    [i_({expr:'ibuTenang',R:'serve',nd:q(11),facing:q(0.4)},[X+0.05,0,-1.1])],
+    DALAM_SET('mejaLima',{piringKeenam:{p:[X+0.55,y,-0.34]}}),KILAP,[X+0.5,0.82,-0.2],0.0015,0.5);},
+  // S34 Ibu dialog miliknya
+  S34:(f,l,s)=>H(s,97.0,99.6,cam([X+0.45,1.42,1.7],[X-0.25,1.05,-1.1],46,-1),cam([X+0.3,1.39,1.4],[X-0.3,1.04,-1.1],46,0),
+    [i_({expr:'ibuTenang',L:'down',R:'down',facing:q(0.4),look:q(0.6),...bicara(s,97.1,101.2)},[X-0.35,0,-1.1]),
+     g_({expr:'galihCuriga',facing:q(-0.5),look:q(-0.7)},[X+0.85,0,0.5])],
+    DALAM_SET('mejaEnam'),DALAM2,[X-0.3,1.05,-1.0],0.0015,0.45),
+  // S35 reaksi saudara
+  S35:(f,l,s)=>H(s,99.6,101.7,cam([X-0.8,1.42,1.85],[X-0.5,1.05,-1.05],48,1),cam([X+0.8,1.42,1.85],[X+0.5,1.05,-1.05],48,-1),
+    [d_({expr:'dimasPanik',facing:q(0.6),look:q(0.85),sweat:1},[X-0.85,0,-1.05]),
+     s_({expr:'sariMalu',facing:q(-0.6),look:q(-0.85)},[X,0,-1.12]),
+     n_({expr:'niaBersalah',nd:q(10)},[X+0.85,0,-1.05])],
+    DALAM_SET('mejaEnam'),DALAM2,[X,1.05,-1.05],0.0013,0.7),
+  // S36 motor berhenti
+  S36:(f,l,s)=>{const z=-8.5+4.6*E(s,101.7,103.4);return H(s,101.7,103.8,cam([1.7,0.85,1.9],[-0.75,0.9,-4.2],52,1),cam([1.55,0.88,1.4],[-0.8,0.9,-4.2],52,0),
+    [],{...LUAR,motorA:{p:[0.45,0,z],r:[0,0,0]}},SORE2,[-0.4,0.9,-4.0],0.0012,0.8);},
+  // S37 seseorang turun map cokelat, wajah tidak dibuka
+  S37:(f,l,s)=>H(s,103.8,106.8,cam([1.55,1.3,0.15],[0.55,1.0,-3.5],46,-1),cam([1.4,1.26,-0.35],[0.5,0.98,-3.5],46,0),
+    [m(Bk({...BIMO,cr:q(-9*dip(s,104.6,8)),lean:q(3*ring(s,104.6,1.6,4))}),[0.72+0.23*E(s,103.8,105.2),0,-3.55+0.2*E(s,103.8,105.2)],1.01)],
+    {...LUAR,motorA:{p:[0.3,0,-3.9],r:[0,0.25,0]}},SORE2,[0.8,1.0,-3.5],0.0014,0.6),
+  // S38 Ibu Nah + jeda
+  S38:(f,l,s)=>H(s,106.8,108.9,cam([X+0.25,1.4,1.45],[X-0.35,1.06,-1.1],46,0),cam([X+0.25,1.4,1.4],[X-0.35,1.06,-1.1],46,0),
+    [i_({expr:'ibuTenang',L:'down',R:'down',facing:q(0.75),look:q(0.95),...bicara(s,106.9,107.3)},[X-0.35,0,-1.1]),
+     g_({expr:'galihKaget',facing:q(0.7),look:q(0.9)},[X+0.8,0,0.45]),
+     d_({expr:'dimasPanik',facing:q(0.7),look:q(0.9)},[X-1.0,0,-1.1])],
+    DALAM_SET('mejaEnam'),DALAM2,[X-0.2,1.05,-0.9],0.0014,0.3),
+  // S39 Dia datang: siluet bermap + end card
+  S39:(f,l,s)=>H(s,108.9,109.92,cam([X-0.35,1.5,4.15],[X+0.25,1.02,-0.5],52,0),cam([X-0.45,1.54,4.4],[X+0.25,1.02,-0.5],52,0),
+    [m(Bk({...BIMO}),[X+1.0,0,0.8],1.01),
+     i_({expr:'ibuTenang',L:'down',R:'down',facing:q(0.7),look:q(0.9)},[X-0.35,0,-1.1]),
+     g_({expr:'galihKaget',facing:q(0.65),look:q(0.85)},[X+0.3,0,0.1]),
+] ,
+    DALAM_SET('mejaEnam',{endCard:{p:[X-0.3,2.12,-1.85]}}),{...DALAM2,ex:0.6},[X+0.3,1.02,-0.5],0.0011,0.35),
 };
 
+const potretSkala=(o,skala)=>potret(null,[0,0,-6],{act:[m({...o,na:1,blink:0},[0,0,-6],skala)]});
 const LAIN = {
-  ANAK: potret({ ...ANAK, expr: 'anakTakut' }),
-  ANAK_BLK: potret(Bk({ ...ANAK })),
-  IBU: potret({ ...IBU, expr: 'ibuLembut' }),
-  IBU_BLK: potret(Bk({ ...IBU })),
-  ANAK_SEDIH: potret({ ...ANAK, expr: 'anakSedih' }),
-  IBU_CERIA: potret({ ...IBU, expr: 'ibuCeria' }),
-  THUMB: () => ({
-    cam: cam([0.38, 1.22, 2.75], [0.02, 0.92, -0.4], 48, 1), foc: [0.3, 0.85, -0.35], ap: 0.0014, hand: 0,
-    sh: [0.2, 0, -0.5], light: MALAM_KILAP, world: { p: { ...KAMAR, ...HP_MEJA }, malam: 1 },
-    act: [anakDuduk({ expr: 'anakTakut', na: 1, blink: 0, facing: 0.65, look: 0.9, nd: 7 })],
-  }),
+  GALIH:potretSkala(GALIH,1.0), IBU:potretSkala(IBU,0.94), DIMAS:potretSkala(DIMAS,1.03),
+  SARI:potretSkala(SARI,0.97), NIA:potretSkala(NIA,0.95), BIMO:potretSkala(BIMO,1.01),
+  GALIH_BLK:potretSkala(Bk({...GALIH}),1.0), IBU_BLK:potretSkala(Bk({...IBU}),0.94), NIA_BLK:potretSkala(Bk({...NIA}),0.95),
+  THUMB:()=>({cam:cam([0.62,1.3,1.7],[-0.75,1.2,-4.2],46,1),foc:[-1.6,1.4,-4.3],ap:0.0013,hand:0,
+    sh:[-1.6,0,-4.3],light:PAGI2,world:{p:LUAR},act:[m(Bk({...GALIH,na:1,blink:0}),[0.42,0,-1.55],1.0)]}),
 };
-export const { SHOTS, shotAt, camAt, dofAt, lightFor, actorsAt, worldAt } = film({ TOTAL, ST, TR, N, cahaya: DALAM, lain: LAIN });
+export const { SHOTS, shotAt, camAt, dofAt, lightFor, actorsAt, worldAt } =
+  film({ TOTAL, ST, TR, N, cahaya:PAGI2, lain:LAIN });
